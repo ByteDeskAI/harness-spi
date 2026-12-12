@@ -7,42 +7,418 @@
   "node \"$cli\" verify voice-profile@0.1 executive-bluf --json": "Run the voice-profile@0.1 conformance tests on executive-bluf and show the JSON report.",
   "node \"$cli\" explain voice-profile@0.1 --range '^0.1.1' --json": "Explain how Harness SPI resolves voice-profile@0.1 for the range ^0.1.1. Show the decision in JSON.",
   "HARNESS_SPI_BIND_VOICE_PROFILE_V0_1=executive-bluf \\\n  node \"$cli\" explain voice-profile@0.1 --json": "For this request only, select executive-bluf via the environment and explain the voice-profile@0.1 resolution in JSON.",
-  "node \"$cli\" bind voice-profile@0.1 executive-bluf \\\n  --scope workspace --workspace \"$demo\" --json\nnode \"$cli\" validate bindings \"$demo/.harness-spi.json\" \\\n  --scope workspace --json\nnode \"$cli\" explain voice-profile@0.1 --workspace \"$demo\" --json\nnode \"$cli\" bind voice-profile@0.1 auto \\\n  --scope workspace --workspace \"$demo\" --json": "Bind voice-profile@0.1 to executive-bluf in the demo workspace. Validate the workspace bindings and show how resolution changes. Restore automatic selection.",
-  "node scripts/harness-spi.mts --help\nnode scripts/harness-spi.mts semver check 0.1.0 '^0.1.0' \\\n  --channel voice-profile@0.1 --json": "Show the Harness SPI help. Then check whether version 0.1.0 matches both ^0.1.0 and the voice-profile@0.1 channel.",
-  "npm run build:catalog\nexport HARNESS_SPI_CATALOG_DIR=\"$PWD/dist/catalog\"\ndemo=$(mktemp -d) || exit 1\nexport HARNESS_SPI_HOME=\"$demo\"\ncli=scripts/harness-spi.mts\nnode \"$cli\" search voice --kind contract --limit 3 --json\nnode \"$cli\" contract resolve voice-profile@0.1 --version 0.1.0\nnode \"$cli\" contract get voice-profile@0.1 --fields id,version,cardinality": "Build and select the local catalog with a fresh temporary SPI home. Find the first three voice contracts, resolve voice-profile@0.1 at 0.1.0 and show just its ID, version and cardinality.",
+  "node \"$cli\" bind voice-profile@0.1 executive-bluf \\\n  --scope workspace --workspace \"$demo\" --json\nnode \"$cli\" validate bindings \"$demo/.harness-spi.json\" \\\n  --scope workspace --json\nnode \"$cli\" explain voice-profile@0.1 --workspace \"$demo\" --json\nnode \"$cli\" bind voice-profile@0.1 auto \\\n  --scope workspace --workspace \"$demo\" --json": {
+    "harnessPrompt": "Bind voice-profile@0.1 to executive-bluf in the demo workspace. Validate the workspace bindings and show how resolution changes. Restore automatic selection.",
+    "steps": [
+      {
+        "harnessPrompt": "In the temporary $demo workspace only, set executive-bluf as the preferred provider for voice-profile@0.1 and show the result as JSON.",
+        "command": "node \"$cli\" bind voice-profile@0.1 executive-bluf \\\n  --scope workspace --workspace \"$demo\" --json"
+      },
+      {
+        "harnessPrompt": "Validate $demo/.harness-spi.json as a workspace bindings file. Report any problems as JSON.",
+        "command": "node \"$cli\" validate bindings \"$demo/.harness-spi.json\" \\\n  --scope workspace --json"
+      },
+      {
+        "harnessPrompt": "Explain which provider wins for voice-profile@0.1 in the $demo workspace. Show the resolution trace as JSON.",
+        "command": "node \"$cli\" explain voice-profile@0.1 --workspace \"$demo\" --json"
+      },
+      {
+        "harnessPrompt": "Clear the voice-profile@0.1 provider preference in the $demo workspace to restore automatic selection. Show the result as JSON.",
+        "command": "node \"$cli\" bind voice-profile@0.1 auto \\\n  --scope workspace --workspace \"$demo\" --json"
+      }
+    ]
+  },
+  "node scripts/harness-spi.mts --help\nnode scripts/harness-spi.mts semver check 0.1.0 '^0.1.0' \\\n  --channel voice-profile@0.1 --json": {
+    "harnessPrompt": "Show the Harness SPI help. Then check whether version 0.1.0 matches both ^0.1.0 and the voice-profile@0.1 channel.",
+    "steps": [
+      {
+        "harnessPrompt": "Show the built-in command help for the Harness SPI CLI in this checkout.",
+        "command": "node scripts/harness-spi.mts --help"
+      },
+      {
+        "harnessPrompt": "Check whether 0.1.0 satisfies both ^0.1.0 and the voice-profile@0.1 channel. Return the result as JSON.",
+        "command": "node scripts/harness-spi.mts semver check 0.1.0 '^0.1.0' \\\n  --channel voice-profile@0.1 --json"
+      }
+    ]
+  },
+  "npm run build:catalog\nexport HARNESS_SPI_CATALOG_DIR=\"$PWD/dist/catalog\"\ndemo=$(mktemp -d) || exit 1\nexport HARNESS_SPI_HOME=\"$demo\"\ncli=scripts/harness-spi.mts\nnode \"$cli\" search voice --kind contract --limit 3 --json\nnode \"$cli\" contract resolve voice-profile@0.1 --version 0.1.0\nnode \"$cli\" contract get voice-profile@0.1 --fields id,version,cardinality": {
+    "harnessPrompt": "Build and select the local catalog with a fresh temporary SPI home. Find the first three voice contracts, resolve voice-profile@0.1 at 0.1.0 and show just its ID, version and cardinality.",
+    "steps": [
+      {
+        "harnessPrompt": "Build the local catalog and point this shell at dist/catalog. Use a fresh temporary directory for HARNESS_SPI_HOME and set the shell variable cli to scripts/harness-spi.mts.",
+        "command": "npm run build:catalog\nexport HARNESS_SPI_CATALOG_DIR=\"$PWD/dist/catalog\"\ndemo=$(mktemp -d) || exit 1\nexport HARNESS_SPI_HOME=\"$demo\"\ncli=scripts/harness-spi.mts"
+      },
+      {
+        "harnessPrompt": "Search the local catalog for contracts matching “voice”. Show up to three results as JSON.",
+        "command": "node \"$cli\" search voice --kind contract --limit 3 --json"
+      },
+      {
+        "harnessPrompt": "Resolve voice-profile@0.1 to revision 0.1.0 in the current catalog. Show where that revision comes from.",
+        "command": "node \"$cli\" contract resolve voice-profile@0.1 --version 0.1.0"
+      },
+      {
+        "harnessPrompt": "Read voice-profile@0.1 from the current catalog and show only its ID, version and cardinality.",
+        "command": "node \"$cli\" contract get voice-profile@0.1 --fields id,version,cardinality"
+      }
+    ]
+  },
   "node \"$cli\" invoke voice-profile@0.1 transform-text \\\n  --provider inline-mock \\\n  --params '{\"text\":\"Use this.\"}' \\\n  --mock-json '{\"transformedText\":\"Use this.\"}' --json": "Mock transform-text for voice-profile@0.1 using “Use this.” as both the input and the only transformedText output. Show the validation failure separately from the call result.",
-  "node \"$cli\" construct plan --contract voice-profile@0.1 \\\n  --role consumer --lang ts --json\nnode \"$cli\" codegen voice-profile@0.1 --lang ts \\\n  --out \"$HARNESS_SPI_HOME/sdk\" --json\nnode \"$cli\" lock generate --contracts voice-profile@0.1.0 \\\n  --workspace \"$HARNESS_SPI_HOME\" --json\nnode \"$cli\" lock verify --workspace \"$HARNESS_SPI_HOME\" --json": "Plan a TypeScript consumer for voice-profile@0.1. Generate the SDK in my temporary SPI home’s sdk directory, lock revision 0.1.0 there and verify the lockfile.",
+  "node \"$cli\" construct plan --contract voice-profile@0.1 \\\n  --role consumer --lang ts --json\nnode \"$cli\" codegen voice-profile@0.1 --lang ts \\\n  --out \"$HARNESS_SPI_HOME/sdk\" --json\nnode \"$cli\" lock generate --contracts voice-profile@0.1.0 \\\n  --workspace \"$HARNESS_SPI_HOME\" --json\nnode \"$cli\" lock verify --workspace \"$HARNESS_SPI_HOME\" --json": {
+    "harnessPrompt": "Plan a TypeScript consumer for voice-profile@0.1. Generate the SDK in my temporary SPI home’s sdk directory, lock revision 0.1.0 there and verify the lockfile.",
+    "steps": [
+      {
+        "harnessPrompt": "Plan a TypeScript consumer of voice-profile@0.1. Show the construction plan as JSON.",
+        "command": "node \"$cli\" construct plan --contract voice-profile@0.1 \\\n  --role consumer --lang ts --json"
+      },
+      {
+        "harnessPrompt": "Generate the TypeScript SDK for voice-profile@0.1 under $HARNESS_SPI_HOME/sdk. Check that the output directory is safe to use and return JSON.",
+        "command": "node \"$cli\" codegen voice-profile@0.1 --lang ts \\\n  --out \"$HARNESS_SPI_HOME/sdk\" --json"
+      },
+      {
+        "harnessPrompt": "Pin voice-profile@0.1 revision 0.1.0 in the lockfile under $HARNESS_SPI_HOME. Show the result as JSON.",
+        "command": "node \"$cli\" lock generate --contracts voice-profile@0.1.0 \\\n  --workspace \"$HARNESS_SPI_HOME\" --json"
+      },
+      {
+        "harnessPrompt": "Verify the lockfile in $HARNESS_SPI_HOME and report any missing artifacts or digest mismatches as JSON.",
+        "command": "node \"$cli\" lock verify --workspace \"$HARNESS_SPI_HOME\" --json"
+      }
+    ]
+  },
   "printf '%s\\n' '{\"id\":\"s1\",\"argv\":[\"semver\",\"check\",\"0.1.0\",\"^0.1.0\"]}' \\\n  | node \"$cli\" worker-stdio": "Send the worker a standard-input request with ID s1 to check whether 0.1.0 satisfies ^0.1.0.",
-  "node \"$cli\" contract versions voice-profile@0.1 --json\nnode \"$cli\" contract get voice-profile@0.1 --version 0.1.0 --json\nnode \"$cli\" lock generate --contracts voice-profile@0.1.0 --workspace \"$demo\" --json\nnode \"$cli\" lock verify --workspace \"$demo\" --json": "List voice-profile@0.1 revisions and fetch 0.1.0. Pin that revision in the demo workspace and verify the lockfile.",
-  "npm run build:catalog\nnode scripts/harness-spi.mts serve --host 127.0.0.1 --port 14173": "Build the catalog and serve it on the loopback address at port 14173.",
-  "base=http://127.0.0.1:14173\ncurl -fsS \"$base/.well-known/harness-spi.json\"\ncurl -fsS \"$base/v0.1/search?q=voice&kind=contract&limit=3\"\ncurl -fsS \"$base/v0.1/contracts/voice-profile@0.1.json?fields=id,version,cardinality\"": "Read the discovery manifest from localhost on port 14173. Search for three voice contracts, then show only the ID, version and cardinality of voice-profile@0.1.",
-  "channel=voice-profile@0.1\ncurl -fsS \"$base/v0.1/contracts/$channel/versions.json\"\ncurl -fsS \"$base/v0.1/contracts/$channel/0.1.0/contract.json\"\ncurl -fsS \"$base/v0.1/contracts/$channel/0.1.0/tck.json\"": "Read the local server’s voice-profile@0.1 version list. Fetch the contract and test suite for revision 0.1.0.",
+  "node \"$cli\" contract versions voice-profile@0.1 --json\nnode \"$cli\" contract get voice-profile@0.1 --version 0.1.0 --json\nnode \"$cli\" lock generate --contracts voice-profile@0.1.0 --workspace \"$demo\" --json\nnode \"$cli\" lock verify --workspace \"$demo\" --json": {
+    "harnessPrompt": "List voice-profile@0.1 revisions and fetch 0.1.0. Pin that revision in the demo workspace and verify the lockfile.",
+    "steps": [
+      {
+        "harnessPrompt": "List the available revisions of the voice-profile@0.1 contract in the selected catalog. Return JSON.",
+        "command": "node \"$cli\" contract versions voice-profile@0.1 --json"
+      },
+      {
+        "harnessPrompt": "Fetch the full contract for voice-profile@0.1 revision 0.1.0 and return it as JSON.",
+        "command": "node \"$cli\" contract get voice-profile@0.1 --version 0.1.0 --json"
+      },
+      {
+        "harnessPrompt": "Pin voice-profile@0.1 revision 0.1.0 in the lockfile for the temporary $demo workspace. Show the file and digests as JSON.",
+        "command": "node \"$cli\" lock generate --contracts voice-profile@0.1.0 --workspace \"$demo\" --json"
+      },
+      {
+        "harnessPrompt": "Verify the $demo workspace lockfile against the resolved contract and test suite digests. Report missing entries and mismatches as JSON.",
+        "command": "node \"$cli\" lock verify --workspace \"$demo\" --json"
+      }
+    ]
+  },
+  "npm run build:catalog\nnode scripts/harness-spi.mts serve --host 127.0.0.1 --port 14173": {
+    "harnessPrompt": "Build the catalog and serve it on the loopback address at port 14173.",
+    "steps": [
+      {
+        "harnessPrompt": "Build the Harness SPI catalog in dist/catalog from this checkout.",
+        "command": "npm run build:catalog"
+      },
+      {
+        "harnessPrompt": "Serve the built catalog in read-only mode on 127.0.0.1 port 14173.",
+        "command": "node scripts/harness-spi.mts serve --host 127.0.0.1 --port 14173"
+      }
+    ]
+  },
+  "base=http://127.0.0.1:14173\ncurl -fsS \"$base/.well-known/harness-spi.json\"\ncurl -fsS \"$base/v0.1/search?q=voice&kind=contract&limit=3\"\ncurl -fsS \"$base/v0.1/contracts/voice-profile@0.1.json?fields=id,version,cardinality\"": {
+    "harnessPrompt": "Read the discovery manifest from localhost on port 14173. Search for three voice contracts, then show only the ID, version and cardinality of voice-profile@0.1.",
+    "steps": [
+      {
+        "harnessPrompt": "Set the shell variable base to http://127.0.0.1:14173 and read its Harness SPI discovery manifest.",
+        "command": "base=http://127.0.0.1:14173\ncurl -fsS \"$base/.well-known/harness-spi.json\""
+      },
+      {
+        "harnessPrompt": "Search the local registry at $base for contracts matching “voice”. Return up to three results.",
+        "command": "curl -fsS \"$base/v0.1/search?q=voice&kind=contract&limit=3\""
+      },
+      {
+        "harnessPrompt": "Fetch only the ID, version and cardinality of voice-profile@0.1 from the local registry at $base.",
+        "command": "curl -fsS \"$base/v0.1/contracts/voice-profile@0.1.json?fields=id,version,cardinality\""
+      }
+    ]
+  },
+  "channel=voice-profile@0.1\ncurl -fsS \"$base/v0.1/contracts/$channel/versions.json\"\ncurl -fsS \"$base/v0.1/contracts/$channel/0.1.0/contract.json\"\ncurl -fsS \"$base/v0.1/contracts/$channel/0.1.0/tck.json\"": {
+    "harnessPrompt": "Read the local server’s voice-profile@0.1 version list. Fetch the contract and test suite for revision 0.1.0.",
+    "steps": [
+      {
+        "harnessPrompt": "Set the shell variable channel to voice-profile@0.1 and list its revisions from the local registry at $base.",
+        "command": "channel=voice-profile@0.1\ncurl -fsS \"$base/v0.1/contracts/$channel/versions.json\""
+      },
+      {
+        "harnessPrompt": "Fetch the contract JSON for voice-profile@0.1 revision 0.1.0 from the local registry at $base.",
+        "command": "curl -fsS \"$base/v0.1/contracts/$channel/0.1.0/contract.json\""
+      },
+      {
+        "harnessPrompt": "Fetch the test suite JSON for voice-profile@0.1 revision 0.1.0 from the local registry at $base.",
+        "command": "curl -fsS \"$base/v0.1/contracts/$channel/0.1.0/tck.json\""
+      }
+    ]
+  },
   "artifact=/v0.1/contracts/voice-profile@0.1/0.1.0/contract.json\ncurl -fsS \"$base/v0.1/integrity.json\" |\n  node -e 'const data = require(\"node:fs\").readFileSync(0, \"utf8\")\n    const digest = JSON.parse(data)?.files?.[process.argv[1]]\n    if (typeof digest !== \"string\" || !/^[0-9a-f]{64}$/.test(digest)) throw Error(\"Missing digest\")\n    console.log(digest)' \"$artifact\"\ncurl -fsS \"$base$artifact\" |\n  node -e 'const bytes = require(\"node:fs\").readFileSync(0)\n    console.log(require(\"node:crypto\").hash(\"sha256\", bytes))'": "Find the expected SHA-256 digest of voice-profile@0.1 revision 0.1.0 in the registry’s integrity manifest. Hash the downloaded contract bytes and compare both values.",
   "curl -fsS \"$base/v0.1/bundle?contract=voice-profile%400.1&role=consumer&lang=ts\"": "Download the TypeScript consumer bundle for voice-profile@0.1 from the local registry.",
   "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"example\",\"version\":\"1.0.0\"}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}\n{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"spi_semver_check\",\"arguments\":{\"version\":\"0.1.0\",\"channel\":\"voice-profile@0.1\",\"range\":\"^0.1.0\"}}}": "Initialize the MCP connection as example version 1.0.0 with protocol 2025-11-25. Notify the server, list its tools and ask spi_semver_check whether 0.1.0 matches ^0.1.0 and voice-profile@0.1.",
   "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"spi_contract_get\",\"arguments\":{\"contract\":\"voice-profile@0.1\",\"fields\":\"id,version,cardinality\"}}}": "Use spi_contract_get to fetch only the ID, version and cardinality of voice-profile@0.1.",
   "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"resources/read\",\"params\":{\"uri\":\"spi://catalog/contracts/voice-profile@0.1\"}}": "Read the voice-profile@0.1 contract from the SPI catalog over MCP.",
-  "npm --prefix site ci\nnpm --prefix site run dev -- --host 127.0.0.1": "Install the locked website dependencies and start its development server on 127.0.0.1.",
-  "node site/scripts/generate-reference.mts --check\nnode .rules/sync.mjs --check\nnpm --prefix site run validate:deploy\nnpm --prefix site run typecheck\nnpm --prefix site test\nnpm --prefix site run build": "Check the generated reference and Rulebook for drift. Validate deployment, type-check the site, run its tests and build it.",
-  "node \"$cli\" contract init @example/voice-draft@1 \\\n  --cardinality singleton --dir \"$demo/draft\" --json\ndraft=\"$demo/draft/@example__voice-draft@1\"\ncp \"$draft/contract.json\" \"$demo/baseline.json\"": "Create a singleton contract named @example/voice-draft@1 in the demo’s draft folder. Save a copy of its original contract as baseline.json.",
-  "node \"$cli\" contract lint \"$draft\" --json\nnode \"$cli\" contract validate \"$draft\" --json\nnode \"$cli\" contract diff \"$demo/baseline.json\" \"$draft/contract.json\" --json\nnode \"$cli\" contract install-local \"$draft\" --scope user --json": "Lint and validate the draft, compare it with baseline.json and install it in the isolated user registry.",
+  "npm --prefix site ci\nnpm --prefix site run dev -- --host 127.0.0.1": {
+    "harnessPrompt": "Install the locked website dependencies and start its development server on 127.0.0.1.",
+    "steps": [
+      {
+        "harnessPrompt": "Install the Harness SPI website dependencies from the lockfile in site/. Keep the package registry token private.",
+        "command": "npm --prefix site ci"
+      },
+      {
+        "harnessPrompt": "Start the website’s development server on the local loopback address 127.0.0.1.",
+        "command": "npm --prefix site run dev -- --host 127.0.0.1"
+      }
+    ]
+  },
+  "node site/scripts/generate-reference.mts --check\nnode .rules/sync.mjs --check\nnpm --prefix site run validate:deploy\nnpm --prefix site run typecheck\nnpm --prefix site test\nnpm --prefix site run build": {
+    "harnessPrompt": "Check the generated reference and Rulebook for drift. Validate deployment, type-check the site, run its tests and build it.",
+    "steps": [
+      {
+        "harnessPrompt": "Check the website’s generated reference for drift without rewriting it.",
+        "command": "node site/scripts/generate-reference.mts --check"
+      },
+      {
+        "harnessPrompt": "Check whether Rulebook’s generated instructions match the canonical rules. Leave the files unchanged.",
+        "command": "node .rules/sync.mjs --check"
+      },
+      {
+        "harnessPrompt": "Validate the Harness SPI website deployment configuration without deploying anything.",
+        "command": "npm --prefix site run validate:deploy"
+      },
+      {
+        "harnessPrompt": "Run the TypeScript checks for the Harness SPI website.",
+        "command": "npm --prefix site run typecheck"
+      },
+      {
+        "harnessPrompt": "Run the Harness SPI website test suite and report any failures.",
+        "command": "npm --prefix site test"
+      },
+      {
+        "harnessPrompt": "Build the production Harness SPI website in site/dist without publishing it.",
+        "command": "npm --prefix site run build"
+      }
+    ]
+  },
+  "node \"$cli\" contract init @example/voice-draft@1 \\\n  --cardinality singleton --dir \"$demo/draft\" --json\ndraft=\"$demo/draft/@example__voice-draft@1\"\ncp \"$draft/contract.json\" \"$demo/baseline.json\"": {
+    "harnessPrompt": "Create a singleton contract named @example/voice-draft@1 in the demo’s draft folder. Save a copy of its original contract as baseline.json.",
+    "steps": [
+      {
+        "harnessPrompt": "Create the singleton contract @example/voice-draft@1 under $demo/draft and return the scaffold details as JSON.",
+        "command": "node \"$cli\" contract init @example/voice-draft@1 \\\n  --cardinality singleton --dir \"$demo/draft\" --json"
+      },
+      {
+        "harnessPrompt": "Set draft to $demo/draft/@example__voice-draft@1 and save a copy of its contract.json as $demo/baseline.json for comparison.",
+        "command": "draft=\"$demo/draft/@example__voice-draft@1\"\ncp \"$draft/contract.json\" \"$demo/baseline.json\""
+      }
+    ]
+  },
+  "node \"$cli\" contract lint \"$draft\" --json\nnode \"$cli\" contract validate \"$draft\" --json\nnode \"$cli\" contract diff \"$demo/baseline.json\" \"$draft/contract.json\" --json\nnode \"$cli\" contract install-local \"$draft\" --scope user --json": {
+    "harnessPrompt": "Lint and validate the draft, compare it with baseline.json and install it in the isolated user registry.",
+    "steps": [
+      {
+        "harnessPrompt": "Lint the contract in $draft and show the findings as JSON.",
+        "command": "node \"$cli\" contract lint \"$draft\" --json"
+      },
+      {
+        "harnessPrompt": "Validate the contract in $draft and return its validation report as JSON.",
+        "command": "node \"$cli\" contract validate \"$draft\" --json"
+      },
+      {
+        "harnessPrompt": "Compare $demo/baseline.json with $draft/contract.json and show the compatibility report as JSON.",
+        "command": "node \"$cli\" contract diff \"$demo/baseline.json\" \"$draft/contract.json\" --json"
+      },
+      {
+        "harnessPrompt": "Check that HARNESS_SPI_HOME still points to the isolated demo. After I approve the draft, install it in that temporary user registry and return JSON.",
+        "command": "node \"$cli\" contract install-local \"$draft\" --scope user --json"
+      }
+    ]
+  },
   "(\n  set -eu\n  export HARNESS_SPI_ADMIN_TOKEN\n  HARNESS_SPI_ADMIN_TOKEN=$(node -p 'require(\"node:crypto\").randomBytes(32).toString(\"hex\")')\n  node \"$cli\" serve --writable --host 127.0.0.1 --port 14174 \\\n    --data-dir \"$demo/writable\" --admin-token-env HARNESS_SPI_ADMIN_TOKEN &\n  server_pid=$!\n  trap 'kill \"$server_pid\" 2>/dev/null || true' EXIT\n  sleep 1\n  kill -0 \"$server_pid\"\n  curl -fsS http://127.0.0.1:14174/.well-known/harness-spi.json\n  node \"$cli\" contract publish \"$draft\" \\\n    --registry http://127.0.0.1:14174 --token-env HARNESS_SPI_ADMIN_TOKEN --json\n  curl -fsS http://127.0.0.1:14174/v0.1/contracts/index.json\n)": "Start a temporary writable registry on 127.0.0.1 port 14174 using a fresh admin token held only in the environment. Check discovery, publish the draft locally, inspect the index and stop the server on exit.",
   "for lang in ts py go bridge; do\n  node \"$cli\" codegen voice-profile@0.1 --version 0.1.0 \\\n    --lang \"$lang\" --out \"generated/$lang\" --json\ndone": "Generate TypeScript, Python, Go and bridge SDKs for voice-profile@0.1 revision 0.1.0 in separate folders under generated.",
-  "bash generated/bridge/bridge_test.sh\nprintf '%s\\n' '{\"spi\":\"0.2\",\"id\":\"v1\",\"contract\":\"voice-profile@0.1\",\"op\":\"get-profile\",\"params\":{}}' \\\n  | bash generated/bridge/spi-bridge.sh --serve mock-bridge": "Run the generated bridge tests. Send get-profile for voice-profile@0.1 with request ID v1 and empty parameters to the mock bridge.",
+  "bash generated/bridge/bridge_test.sh\nprintf '%s\\n' '{\"spi\":\"0.2\",\"id\":\"v1\",\"contract\":\"voice-profile@0.1\",\"op\":\"get-profile\",\"params\":{}}' \\\n  | bash generated/bridge/spi-bridge.sh --serve mock-bridge": {
+    "harnessPrompt": "Run the generated bridge tests. Send get-profile for voice-profile@0.1 with request ID v1 and empty parameters to the mock bridge.",
+    "steps": [
+      {
+        "harnessPrompt": "Run the smoke tests for the generated bridge in generated/bridge and report the results.",
+        "command": "bash generated/bridge/bridge_test.sh"
+      },
+      {
+        "harnessPrompt": "Send a get-profile request for voice-profile@0.1 to the generated mock bridge over standard input. Use SPI 0.2, request ID v1 and empty parameters. Show the reply.",
+        "command": "printf '%s\\n' '{\"spi\":\"0.2\",\"id\":\"v1\",\"contract\":\"voice-profile@0.1\",\"op\":\"get-profile\",\"params\":{}}' \\\n  | bash generated/bridge/spi-bridge.sh --serve mock-bridge"
+      }
+    ]
+  },
   "node \"$cli\" contract get voice-profile@0.1 --version 0.1.0 --json": "Fetch the complete voice-profile@0.1 contract at version 0.1.0 as JSON.",
-  "node try-voice.mts\nHARNESS_SPI_BIND_VOICE_PROFILE_V0_1=executive-bluf node try-voice.mts": "Run try-voice.mts with the default binding, then run it again with executive-bluf selected just for that call.",
+  "node try-voice.mts\nHARNESS_SPI_BIND_VOICE_PROFILE_V0_1=executive-bluf node try-voice.mts": {
+    "harnessPrompt": "Run try-voice.mts with the default binding, then run it again with executive-bluf selected just for that call.",
+    "steps": [
+      {
+        "harnessPrompt": "Run try-voice.mts with the current provider selection. Show the selected provider and the rewritten text.",
+        "command": "node try-voice.mts"
+      },
+      {
+        "harnessPrompt": "Run try-voice.mts with executive-bluf selected only for this call. Show the selected provider and the rewritten text.",
+        "command": "HARNESS_SPI_BIND_VOICE_PROFILE_V0_1=executive-bluf node try-voice.mts"
+      }
+    ]
+  },
   "node \"$cli\" events test voice-profile@0.1 --type profile.updated \\\n  --data '{\"profileId\":\"local-voice\",\"standard\":\"Local\"}' --json": "Send a profile.updated test event to local voice-profile@0.1 subscriptions with profile ID local-voice and standard Local.",
-  "node \"$cli\" config get --json\nnode \"$cli\" catalog discover --json\nnode \"$cli\" contract versions voice-profile@0.1 --json": "Show the current SPI settings and available catalogs, then list the revisions of voice-profile@0.1.",
-  "node \"$cli\" lock generate --contracts voice-profile@0.1.0 \\\n  --workspace \"$demo\" --json\nnode \"$cli\" lock verify --workspace \"$demo\" --json": "Pin voice-profile@0.1 revision 0.1.0 in the demo workspace and verify the resulting lockfile.",
+  "node \"$cli\" config get --json\nnode \"$cli\" catalog discover --json\nnode \"$cli\" contract versions voice-profile@0.1 --json": {
+    "harnessPrompt": "Show the current SPI settings and available catalogs, then list the revisions of voice-profile@0.1.",
+    "steps": [
+      {
+        "harnessPrompt": "Show the current Harness SPI configuration as JSON. Keep credential values private.",
+        "command": "node \"$cli\" config get --json"
+      },
+      {
+        "harnessPrompt": "Discover the active Harness SPI catalogs and show their source locations and capabilities as JSON.",
+        "command": "node \"$cli\" catalog discover --json"
+      },
+      {
+        "harnessPrompt": "List the available revisions of the voice-profile@0.1 contract in the selected catalog. Return JSON.",
+        "command": "node \"$cli\" contract versions voice-profile@0.1 --json"
+      }
+    ]
+  },
+  "node \"$cli\" lock generate --contracts voice-profile@0.1.0 \\\n  --workspace \"$demo\" --json\nnode \"$cli\" lock verify --workspace \"$demo\" --json": {
+    "harnessPrompt": "Pin voice-profile@0.1 revision 0.1.0 in the demo workspace and verify the resulting lockfile.",
+    "steps": [
+      {
+        "harnessPrompt": "Pin voice-profile@0.1 revision 0.1.0 in the lockfile for the temporary $demo workspace. Show the file and digests as JSON.",
+        "command": "node \"$cli\" lock generate --contracts voice-profile@0.1.0 \\\n  --workspace \"$demo\" --json"
+      },
+      {
+        "harnessPrompt": "Verify the $demo workspace lockfile against the resolved contract and test suite digests. Report missing entries and mismatches as JSON.",
+        "command": "node \"$cli\" lock verify --workspace \"$demo\" --json"
+      }
+    ]
+  },
   "node \"$cli\" serve --host 127.0.0.1 --port 14173 \\\n  --catalog-dir \"$PWD/dist/catalog\"": "Serve this checkout’s dist/catalog on 127.0.0.1 port 14173.",
-  "node \"$cli\" registry init --domain example.org --dir \"$demo/registry\" --json\nnode \"$cli\" registry build \"$demo/registry\" --json\nnode \"$cli\" registry validate \"$demo/registry/dist\" --json": "Create an example.org registry in the demo, build it and validate its dist directory.",
-  "node \"$cli\" config catalog-add --id sample \\\n  --source \"file://$demo/registry/dist/.well-known/harness-spi.json\" \\\n  --domains example.org --priority 50 --json\nnode \"$cli\" contract resolve example.org/example@1 --json\nnode \"$cli\" config catalog-remove sample --json": "Add the demo’s local manifest as the sample catalog for example.org with priority 50. Resolve example.org/example@1, then remove the sample catalog.",
+  "node \"$cli\" registry init --domain example.org --dir \"$demo/registry\" --json\nnode \"$cli\" registry build \"$demo/registry\" --json\nnode \"$cli\" registry validate \"$demo/registry/dist\" --json": {
+    "harnessPrompt": "Create an example.org registry in the demo, build it and validate its dist directory.",
+    "steps": [
+      {
+        "harnessPrompt": "Create a sample Harness SPI registry for example.org in $demo/registry. Show the generated files as JSON.",
+        "command": "node \"$cli\" registry init --domain example.org --dir \"$demo/registry\" --json"
+      },
+      {
+        "harnessPrompt": "Build the sample registry at $demo/registry into its dist directory and return the build report as JSON.",
+        "command": "node \"$cli\" registry build \"$demo/registry\" --json"
+      },
+      {
+        "harnessPrompt": "Validate the generated registry at $demo/registry/dist and report its contract and integrity checks as JSON.",
+        "command": "node \"$cli\" registry validate \"$demo/registry/dist\" --json"
+      }
+    ]
+  },
+  "node \"$cli\" config catalog-add --id sample \\\n  --source \"file://$demo/registry/dist/.well-known/harness-spi.json\" \\\n  --domains example.org --priority 50 --json\nnode \"$cli\" contract resolve example.org/example@1 --json\nnode \"$cli\" config catalog-remove sample --json": {
+    "harnessPrompt": "Add the demo’s local manifest as the sample catalog for example.org with priority 50. Resolve example.org/example@1, then remove the sample catalog.",
+    "steps": [
+      {
+        "harnessPrompt": "In the temporary SPI home, register $demo/registry/dist/.well-known/harness-spi.json as the local catalog named sample for example.org at priority 50. Show the result as JSON.",
+        "command": "node \"$cli\" config catalog-add --id sample \\\n  --source \"file://$demo/registry/dist/.well-known/harness-spi.json\" \\\n  --domains example.org --priority 50 --json"
+      },
+      {
+        "harnessPrompt": "Resolve example.org/example@1 and show which catalog and location supplied the contract as JSON.",
+        "command": "node \"$cli\" contract resolve example.org/example@1 --json"
+      },
+      {
+        "harnessPrompt": "Remove the sample catalog mapping from the temporary SPI home and show the result as JSON. Keep the registry files.",
+        "command": "node \"$cli\" config catalog-remove sample --json"
+      }
+    ]
+  },
   "node \"$cli\" construct plan --contract voice-profile@0.1 \\\n  --role provider --lang ts --transport exec --json": "Plan a TypeScript provider for voice-profile@0.1 using the exec transport.",
-  "node voice-provider.mts --descriptor > \"$demo/voice.json\"\nnode \"$cli\" validate descriptor \"$demo/voice.json\" --json\nnode voice-provider.mts --register\nnode \"$cli\" invoke voice-profile@0.1 render-directives \\\n  --provider local-voice --params '{}' --json": "Save and validate the voice provider descriptor in the demo, register the provider and call render-directives on local-voice with empty parameters.",
-  "node \"$cli\" verify voice-profile@0.1 local-voice --json\nnode voice-provider.mts --unregister": "Test local-voice against voice-profile@0.1, report conformance in JSON and unregister the provider.",
-  "cat > \"$demo/capabilities.json\" <<'JSON'\n{\n  \"spiVersion\": \"0.2\",\n  \"plugin\": \"local-voice\",\n  \"version\": \"0.1.0\",\n  \"provides\": [{\n    \"contract\": \"voice-profile@0.1\",\n    \"contractVersion\": \"0.1.0\",\n    \"id\": \"local-voice\",\n    \"features\": [\"get-profile\", \"render-directives\"],\n    \"transports\": [\"exec\"],\n    \"descriptorFile\": \"voice.json\"\n  }]\n}\nJSON\nnode \"$cli\" validate capabilities \"$demo\" --json\nnode \"$cli\" providers sync-plugin \"$demo\" --dry-run --json": "Write a demo capabilities manifest for local-voice 0.1.0 with get-profile and render-directives over exec using voice.json. Validate it and preview registration without changing the registry.",
-  "node \"$cli\" config get --json\nnode \"$cli\" catalog discover --json\nnode \"$cli\" providers list --contract voice-profile@0.1 --json\nnode \"$cli\" explain voice-profile@0.1 --json\nnode \"$cli\" doctor --json": "Show SPI settings and catalog discovery, list voice-profile@0.1 providers, explain the selected binding and run diagnostics.",
-  "node \"$cli\" semver check 0.1.0 '^0.1.0' --channel voice-profile@0.1 --json\nnode \"$cli\" contract versions voice-profile@0.1 --json": "Check whether 0.1.0 matches ^0.1.0 and voice-profile@0.1. List published revisions for that channel.",
+  "node voice-provider.mts --descriptor > \"$demo/voice.json\"\nnode \"$cli\" validate descriptor \"$demo/voice.json\" --json\nnode voice-provider.mts --register\nnode \"$cli\" invoke voice-profile@0.1 render-directives \\\n  --provider local-voice --params '{}' --json": {
+    "harnessPrompt": "Save and validate the voice provider descriptor in the demo, register the provider and call render-directives on local-voice with empty parameters.",
+    "steps": [
+      {
+        "harnessPrompt": "Save the descriptor from voice-provider.mts to $demo/voice.json.",
+        "command": "node voice-provider.mts --descriptor > \"$demo/voice.json\""
+      },
+      {
+        "harnessPrompt": "Validate the provider descriptor in $demo/voice.json and return the findings as JSON.",
+        "command": "node \"$cli\" validate descriptor \"$demo/voice.json\" --json"
+      },
+      {
+        "harnessPrompt": "After I review the command and script path, register the local-voice provider from voice-provider.mts in the isolated SPI home.",
+        "command": "node voice-provider.mts --register"
+      },
+      {
+        "harnessPrompt": "Invoke render-directives on voice-profile@0.1 with empty parameters. Select local-voice for this call only and return JSON.",
+        "command": "node \"$cli\" invoke voice-profile@0.1 render-directives \\\n  --provider local-voice --params '{}' --json"
+      }
+    ]
+  },
+  "node \"$cli\" verify voice-profile@0.1 local-voice --json\nnode voice-provider.mts --unregister": {
+    "harnessPrompt": "Test local-voice against voice-profile@0.1, report conformance in JSON and unregister the provider.",
+    "steps": [
+      {
+        "harnessPrompt": "Run the voice-profile@0.1 conformance checks for local-voice. Show passed, skipped and failed checks as JSON.",
+        "command": "node \"$cli\" verify voice-profile@0.1 local-voice --json"
+      },
+      {
+        "harnessPrompt": "Unregister the demo’s local-voice provider using voice-provider.mts. Keep the source files.",
+        "command": "node voice-provider.mts --unregister"
+      }
+    ]
+  },
+  "cat > \"$demo/capabilities.json\" <<'JSON'\n{\n  \"spiVersion\": \"0.2\",\n  \"plugin\": \"local-voice\",\n  \"version\": \"0.1.0\",\n  \"provides\": [{\n    \"contract\": \"voice-profile@0.1\",\n    \"contractVersion\": \"0.1.0\",\n    \"id\": \"local-voice\",\n    \"features\": [\"get-profile\", \"render-directives\"],\n    \"transports\": [\"exec\"],\n    \"descriptorFile\": \"voice.json\"\n  }]\n}\nJSON\nnode \"$cli\" validate capabilities \"$demo\" --json\nnode \"$cli\" providers sync-plugin \"$demo\" --dry-run --json": {
+    "harnessPrompt": "Write a demo capabilities manifest for local-voice 0.1.0 with get-profile and render-directives over exec using voice.json. Validate it and preview registration without changing the registry.",
+    "steps": [
+      {
+        "harnessPrompt": "Write $demo/capabilities.json for local-voice 0.1.0 using SPI 0.2. Declare get-profile and render-directives on voice-profile@0.1 revision 0.1.0 over exec, using voice.json as the descriptor.",
+        "command": "cat > \"$demo/capabilities.json\" <<'JSON'\n{\n  \"spiVersion\": \"0.2\",\n  \"plugin\": \"local-voice\",\n  \"version\": \"0.1.0\",\n  \"provides\": [{\n    \"contract\": \"voice-profile@0.1\",\n    \"contractVersion\": \"0.1.0\",\n    \"id\": \"local-voice\",\n    \"features\": [\"get-profile\", \"render-directives\"],\n    \"transports\": [\"exec\"],\n    \"descriptorFile\": \"voice.json\"\n  }]\n}\nJSON"
+      },
+      {
+        "harnessPrompt": "Validate the capabilities manifest in $demo and report any problems as JSON.",
+        "command": "node \"$cli\" validate capabilities \"$demo\" --json"
+      },
+      {
+        "harnessPrompt": "Preview syncing the providers declared in $demo. Show what would be registered, skipped or rejected as JSON without updating the registry.",
+        "command": "node \"$cli\" providers sync-plugin \"$demo\" --dry-run --json"
+      }
+    ]
+  },
+  "node \"$cli\" config get --json\nnode \"$cli\" catalog discover --json\nnode \"$cli\" providers list --contract voice-profile@0.1 --json\nnode \"$cli\" explain voice-profile@0.1 --json\nnode \"$cli\" doctor --json": {
+    "harnessPrompt": "Show SPI settings and catalog discovery, list voice-profile@0.1 providers, explain the selected binding and run diagnostics.",
+    "steps": [
+      {
+        "harnessPrompt": "Show the current Harness SPI configuration as JSON. Keep credential values private.",
+        "command": "node \"$cli\" config get --json"
+      },
+      {
+        "harnessPrompt": "Discover the active Harness SPI catalogs and show their source locations and capabilities as JSON.",
+        "command": "node \"$cli\" catalog discover --json"
+      },
+      {
+        "harnessPrompt": "List the local providers registered for voice-profile@0.1 and return JSON.",
+        "command": "node \"$cli\" providers list --contract voice-profile@0.1 --json"
+      },
+      {
+        "harnessPrompt": "Explain how Harness SPI selects a provider for voice-profile@0.1. Show the full resolution trace as JSON.",
+        "command": "node \"$cli\" explain voice-profile@0.1 --json"
+      },
+      {
+        "harnessPrompt": "Run Harness SPI diagnostics and report the findings as JSON. Leave stale registrations in place.",
+        "command": "node \"$cli\" doctor --json"
+      }
+    ]
+  },
+  "node \"$cli\" semver check 0.1.0 '^0.1.0' --channel voice-profile@0.1 --json\nnode \"$cli\" contract versions voice-profile@0.1 --json": {
+    "harnessPrompt": "Check whether 0.1.0 matches ^0.1.0 and voice-profile@0.1. List published revisions for that channel.",
+    "steps": [
+      {
+        "harnessPrompt": "Check whether 0.1.0 satisfies both ^0.1.0 and the voice-profile@0.1 channel. Return the result as JSON.",
+        "command": "node \"$cli\" semver check 0.1.0 '^0.1.0' --channel voice-profile@0.1 --json"
+      },
+      {
+        "harnessPrompt": "List the available revisions of the voice-profile@0.1 contract in the selected catalog. Return JSON.",
+        "command": "node \"$cli\" contract versions voice-profile@0.1 --json"
+      }
+    ]
+  },
   "HARNESS_SPI_EXEC_POOL=0 node \"$cli\" invoke voice-profile@0.1 \\\n  get-profile --params '{}' --json": "Call get-profile on voice-profile@0.1 with empty parameters and the exec pool disabled for this call. Show JSON.",
   "(cd generated/go && GOPROXY=off go test -v ./...)": "Run every generated Go test with verbose output and the module proxy disabled.",
   "(cd generated/py && python3 -m unittest discover)": "Discover and run the generated Python tests.",
