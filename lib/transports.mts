@@ -2,6 +2,7 @@
 // Consumers and extensions can register custom transports (e.g. NATS, gRPC, WASM) via container.useTransport(...).
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
+import { childEnvironment, requiresBoundSocket, SessionBinding } from './invocation-policy.mts';
 import fs from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
@@ -293,8 +294,13 @@ export class IpcTransport extends SpiTransport<IpcTransportConfig> {
   override readonly requiresStrictPermissions = true;
 
   override checkHealth(config: IpcTransportConfig, env: NodeJS.ProcessEnv): HealthCheckResult {
+    if (config.sessionBound && (config.protocol !== 'unix' || !config.socketPath)) {
+      return { ok: false, status: 'invalid', reason: 'session binding requires a Unix socket' };
+    }
     if (config.protocol === 'unix' && config.socketPath) {
-      const sp = expandTilde(config.socketPath, env);
+      const base = expandTilde(config.socketPath, env);
+      const sp = config.sessionBound ? SessionBinding.from(env)?.socketPath(base) : base;
+      if (!sp) return { ok: false, status: 'stale', reason: 'missing session binding' };
       if (!fs.existsSync(sp)) {
         return { ok: false, status: 'stale', reason: `unix socket missing: ${sp}` };
       }
@@ -304,8 +310,22 @@ export class IpcTransport extends SpiTransport<IpcTransportConfig> {
 
   override invoke<TResult = unknown>(ctx: TransportInvokeContext<IpcTransportConfig>): Promise<TransportInvokeResult<TResult>> {
     const timeoutMs = Math.max(100, Number(ctx.config.timeoutMs) || ctx.defaultTimeoutMs);
+    if (ctx.config.sessionBound && (ctx.config.protocol !== 'unix' || !ctx.config.socketPath)) {
+      return Promise.resolve({
+        ok: false, transport: 'ipc', notDispatched: true,
+        error: { code: 'INVALID_REQUEST', message: 'Session binding requires a Unix socket' },
+      });
+    }
     if (ctx.config.protocol === 'unix' && ctx.config.socketPath) {
-      return this.invokeSocket<TResult>(expandTilde(ctx.config.socketPath, ctx.env), ctx, timeoutMs);
+      const binding = ctx.config.sessionBound === true ? SessionBinding.from(ctx.env) : null;
+      if (!binding && (ctx.config.sessionBound || requiresBoundSocket(ctx.descriptor.contract, ctx.config))) {
+        return Promise.resolve({
+          ok: false, transport: 'ipc', notDispatched: true,
+          error: { code: 'SESSION_MISMATCH', message: 'A session-bound Unix socket is required' },
+        });
+      }
+      const base = expandTilde(ctx.config.socketPath, ctx.env);
+      return this.invokeSocket<TResult>(binding?.socketPath(base) ?? base, ctx, timeoutMs, binding);
     }
     if (ctx.config.protocol === 'pipe' && ctx.config.pipeName) {
       return this.invokeSocket<TResult>(ctx.config.pipeName, ctx, timeoutMs);
@@ -327,7 +347,9 @@ export class IpcTransport extends SpiTransport<IpcTransportConfig> {
     socketTarget: string,
     ctx: TransportInvokeContext<IpcTransportConfig>,
     timeoutMs: number,
+    binding: SessionBinding | null = null,
   ): Promise<TransportInvokeResult<TResult>> {
+    const traceId = binding ? `${Date.now()}_${crypto.randomBytes(16).toString('hex')}` : ctx.context.traceId;
     const reqEnvelope: WireRequestEnvelope = {
       spi: SPI_VERSION,
       id: `req_${crypto.randomBytes(6).toString('hex')}`,
@@ -335,11 +357,16 @@ export class IpcTransport extends SpiTransport<IpcTransportConfig> {
       contractVersion: resolveProviderContractVersion(ctx.descriptor) ?? undefined,
       op: ctx.op,
       params: ctx.params || {},
-      context: { ...ctx.context, deadlineMs: timeoutMs },
+      context: { ...ctx.context, traceId, deadlineMs: timeoutMs },
     };
+    const request = binding
+      ? { ...reqEnvelope, context: { ...reqEnvelope.context, sessionBinding: binding.sign(reqEnvelope) } }
+      : reqEnvelope;
+    const payload = JSON.stringify(request) + '\n';
     const started = Date.now();
 
     return new Promise((resolve) => {
+      let dispatched = false;
       let buf = '';
       let settled = false;
       const finish = (val: TransportInvokeResult<TResult>) => {
@@ -351,7 +378,7 @@ export class IpcTransport extends SpiTransport<IpcTransportConfig> {
         } catch {
           // ignore
         }
-        resolve(val);
+        resolve(!dispatched && !val.ok ? { ...val, notDispatched: true } : val);
       };
 
       const sock = net.createConnection(socketTarget);
@@ -364,28 +391,39 @@ export class IpcTransport extends SpiTransport<IpcTransportConfig> {
       }, timeoutMs);
 
       sock.on('connect', () => {
-        sock.write(`${JSON.stringify(reqEnvelope)}\n`);
+        if (settled) return;
+        dispatched = true;
+        sock.write(payload);
       });
-      sock.on('data', (chunk) => {
-        buf += chunk.toString('utf8');
+      sock.setEncoding('utf8');
+      sock.on('data', (chunk: string) => {
+        buf += chunk;
         const idx = buf.indexOf('\n');
         if (idx !== -1) {
           const line = buf.slice(0, idx).trim();
           try {
             const parsed = JSON.parse(line) as Record<string, unknown>;
-            if (parsed.ok === true) {
+            if (binding && (parsed.spi !== SPI_VERSION || parsed.id !== reqEnvelope.id
+              || parsed.provider !== ctx.descriptor.id || typeof parsed.ok !== 'boolean')) {
+              finish({ ok: false, transport: 'ipc', error: { code: 'SCHEMA_MISMATCH', message: 'Uncorrelated IPC response' } });
+            } else if (parsed.ok === true) {
               finish({ ok: true, transport: 'ipc', result: parsed.result as TResult, meta: { durationMs: Date.now() - started } });
             } else {
+              const error = (parsed.error as TransportInvokeResult['error']) || { code: 'INTERNAL', message: 'IPC error' };
               finish({
                 ok: false,
                 transport: 'ipc',
-                error: (parsed.error as TransportInvokeResult['error']) || { code: 'INTERNAL', message: 'IPC error' },
+                notDispatched: binding !== null && error.code === 'SESSION_MISMATCH' && typeof error.message === 'string',
+                error,
               });
             }
           } catch (err) {
             finish({ ok: false, transport: 'ipc', error: { code: 'SCHEMA_MISMATCH', message: err instanceof Error ? err.message : String(err) } });
           }
         }
+      });
+      sock.on('close', () => {
+        finish({ ok: false, transport: 'ipc', error: { code: 'UNAVAILABLE', message: 'IPC closed before response' } });
       });
       sock.on('error', (err) => {
         finish({ ok: false, transport: 'ipc', error: { code: 'UNAVAILABLE', message: err.message, retryable: true } });
@@ -423,7 +461,7 @@ export class IpcTransport extends SpiTransport<IpcTransportConfig> {
     if (ctx.config.tokenFile) {
       const tf = expandTilde(ctx.config.tokenFile, ctx.env);
       if (fs.existsSync(tf)) token = fs.readFileSync(tf, 'utf8').trim();
-    } else if (ctx.config.tokenEnv && ctx.env[ctx.config.tokenEnv]) {
+    } else if (ctx.config.tokenEnv && ctx.config.tokenEnv !== 'HARNESS_SPI_SESSION_BINDING' && ctx.env[ctx.config.tokenEnv]) {
       token = String(ctx.env[ctx.config.tokenEnv]).trim();
     }
 
@@ -513,7 +551,7 @@ export class IpcTransport extends SpiTransport<IpcTransportConfig> {
         resolve(val);
       };
       const child = spawn(ctx.config.command ?? '', Array.isArray(ctx.config.args) ? [...ctx.config.args] : [], {
-        env: { ...ctx.env, ...(ctx.config.env || {}) },
+        env: childEnvironment({ ...ctx.env, ...(ctx.config.env || {}) }),
         stdio: ['pipe', 'pipe', 'pipe'],
         shell: false,
       });

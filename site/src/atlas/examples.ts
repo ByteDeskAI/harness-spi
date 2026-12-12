@@ -50,7 +50,7 @@ export const guides: Guides = {
   'agent-messaging@1': {
     summary: 'Inspect transport status and send structured messages to an agent or room.',
     guide:
-      'Check connected before dispatch. Keep the correlation ID to match replies. Inspect delivered on the result, and check for the ack feature before acknowledging a message. Delivery and retention depend on the transport.',
+      'Check connected before sending and delivered afterward. For conversations, use ask, reply to the exact parent ID and check outstanding for unanswered questions. Reuse a submission ID only for an identical retry. Check cursor and dispositions support before resuming an inbox or deferring a message.',
     inputs: {
       status: {},
       send: { to: 'example-recipient', body: 'Review complete', correlationId: 'review-42' },
@@ -58,6 +58,14 @@ export const guides: Guides = {
       rooms: { includeArchived: false, limit: 20 },
       peers: { status: 'online', limit: 10 },
       ack: { messageId: 'message-42', status: 'handled' },
+      ask: {
+        to: 'example-recipient',
+        body: 'Which version should I target?',
+        correlationId: 'review-42',
+        submissionId: 'question-42',
+      },
+      reply: { replyTo: 'message-42', body: 'Use version 1.2.', correlationId: 'review-42' },
+      outstanding: {},
       'webhook-verify': { payload: '{"event":"ping"}', signature: 'example-signature' },
     },
   },

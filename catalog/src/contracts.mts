@@ -1,5 +1,33 @@
 // Standard Capability Contracts — Single Source of Truth with models ($defs), typed events[].payload, errors, stateProjection, and AI hints.
-import type { ContractSpecification } from '../../lib/types.mts';
+import type { ContractJsonSchema, ContractSpecification } from '../../lib/types.mts';
+import { messagingV110 } from './messaging-v110.mts';
+
+const messageDisposition = { enum: ['handled', 'rejected', 'deferred'] } as const;
+const messageFields = {
+  subject: { type: 'string' },
+  marker: { type: 'string' },
+  needs: { type: 'string' },
+  refs: { type: 'array', items: { type: 'string' } },
+  replyTo: { type: 'string', minLength: 1, description: 'Exact parent message identifier.' },
+  submissionId: { type: 'string', minLength: 1, description: 'Idempotency key for one immutable submission.' },
+  conversationId: { type: 'string', description: 'Stable group for related exchanges.' },
+  ttlSeconds: { type: 'integer', minimum: 1 },
+  deadline: { type: 'string', format: 'date-time', description: 'Absolute RFC 3339 deadline.' },
+} as const satisfies Record<string, ContractJsonSchema>;
+
+const messageInput = {
+  ...messagingV110.operations.send.inputSchema,
+  properties: { ...messagingV110.operations.send.inputSchema.properties, ...messageFields },
+} as const satisfies ContractJsonSchema;
+
+const deliveryResult = {
+  ...messagingV110.operations.send.outputSchema,
+  properties: {
+    ...messagingV110.operations.send.outputSchema.properties,
+    failures: { type: 'array', items: { type: 'string' } },
+    receipts: { type: 'array', items: { type: 'string' } },
+  },
+} as const satisfies ContractJsonSchema;
 
 export const CONTRACTS: readonly ContractSpecification[] = [
   {
@@ -598,269 +626,109 @@ export const CONTRACTS: readonly ContractSpecification[] = [
     },
   },
   {
-    id: 'agent-messaging@1',
-    name: 'Agent Messaging Transport',
-    version: '1.1.0',
-    spiVersion: '0.2',
-    cardinality: 'singleton',
-    failMode: 'fail-open',
-    allowWorkspaceStatic: false,
-    summary:
-      'Decoupled inter-agent messaging interface bridging local IPC daemons (e.g., agent-bus / NATS), webhooks, or custom queues without coupling orchestrators to a specific bus.',
-    tags: ['messaging', 'ipc', 'unix-socket', 'agent-bus', 'nats', 'swarm', 'events', 'rooms', 'peers', 'ack', 'webhook'],
-    synonyms: ['send agent message', 'inter-agent communication', 'inbox', 'room bus', 'rooms', 'peers', 'ack', 'webhook verify'],
-    supportedTransports: ['ipc', 'exec', 'hybrid', 'injected'],
+    ...messagingV110,
+    version: '1.2.0',
     features: {
-      required: ['status', 'send'],
-      optional: ['inbox', 'watch-events', 'rooms', 'peers', 'ack', 'webhook-verify'],
+      required: messagingV110.features.required,
+      optional: [...messagingV110.features.optional, 'conversations', 'cursor', 'dispositions'],
     },
     models: {
+      ...messagingV110.models,
       AgentMessage: {
-        kind: 'struct',
-        type: 'object',
-        additionalProperties: true,
+        ...messagingV110.models.AgentMessage,
         properties: {
-          id: { type: 'string' },
-          from: { type: 'string' },
-          to: { type: 'string' },
-          room: { type: ['string', 'null'] },
-          body: { type: 'string' },
-          correlationId: { type: ['string', 'null'] },
-          timestamp: { type: 'string' },
-        },
-      },
-      AgentMessagingRoom: {
-        kind: 'struct',
-        type: 'object',
-        required: ['id'],
-        properties: {
-          id: { type: 'string' },
-          name: { type: ['string', 'null'] },
-          topic: { type: ['string', 'null'] },
-          memberCount: { type: ['integer', 'null'] },
-          members: { type: 'array', items: { type: 'string' } },
-          createdAt: { type: ['string', 'null'] },
-        },
-      },
-      AgentMessagingPeerStatus: {
-        kind: 'closed-enum',
-        type: 'string',
-        enum: ['online', 'idle', 'offline', 'unknown'],
-      },
-      AgentMessagingPeer: {
-        kind: 'struct',
-        type: 'object',
-        required: ['id'],
-        properties: {
-          id: { type: 'string' },
-          name: { type: ['string', 'null'] },
-          harness: { type: ['string', 'null'] },
-          status: { $ref: '#/models/AgentMessagingPeerStatus' },
-          rooms: { type: 'array', items: { type: 'string' } },
-          lastSeenAt: { type: ['string', 'null'] },
+          ...messagingV110.models.AgentMessage.properties,
+          ...messageFields,
+          disposition: messageDisposition,
         },
       },
     },
     errors: [
-      { code: 'INVALID_PARAMS', summary: 'Invalid recipient, messageId, or webhook signature payload.', retryable: false },
-      { code: 'UNAVAILABLE', summary: 'Messaging bus daemon or IPC socket is unreachable.', retryable: true },
-      { code: 'PERMISSION_DENIED', summary: 'Caller is not authorized to access the target room or verify secret.', retryable: false },
-      { code: 'TIMEOUT', summary: 'Messaging bus round-trip timed out.', retryable: true },
+      ...messagingV110.errors,
+      { code: 'SESSION_MISMATCH', summary: 'Session binding rejected before dispatch.', retryable: false },
     ],
     operations: {
+      ...messagingV110.operations,
       status: {
-        required: true,
-        summary: 'Check messaging transport connectivity and active identity.',
-        errors: ['UNAVAILABLE'],
-        inputSchema: { type: 'object', properties: {} },
+        ...messagingV110.operations.status,
         outputSchema: {
-          type: 'object',
-          required: ['connected'],
-          properties: { connected: { type: 'boolean' }, identity: { type: ['string', 'null'] }, transport: { type: 'string' } },
+          ...messagingV110.operations.status.outputSchema,
+          properties: {
+            ...messagingV110.operations.status.outputSchema.properties,
+            endpoint: { type: 'string', description: 'Resolved mailbox address for this session.' },
+          },
         },
       },
       send: {
-        required: true,
-        summary: 'Deliver a structured message to a recipient agent or room.',
-        errors: ['INVALID_PARAMS', 'UNAVAILABLE', 'TIMEOUT'],
-        inputSchema: {
-          type: 'object',
-          required: ['to', 'body'],
-          properties: {
-            to: { type: 'string' },
-            room: { type: ['string', 'null'] },
-            body: { type: 'string' },
-            correlationId: { type: ['string', 'null'] },
-          },
-        },
+        ...messagingV110.operations.send,
+        inputSchema: messageInput,
+        outputSchema: deliveryResult,
+      },
+      ask: {
+        required: false,
+        feature: 'conversations',
+        summary: 'Send a question with needs=answer and return its delivery receipt immediately.',
+        errors: messagingV110.operations.send.errors,
+        inputSchema: messageInput,
+        outputSchema: deliveryResult,
+      },
+      reply: {
+        required: false,
+        feature: 'conversations',
+        summary: 'Reply to a received message. Resolve the recipient and correlation from the parent.',
+        errors: messagingV110.operations.send.errors,
+        inputSchema: { ...messageInput, required: ['replyTo', 'body'] },
+        outputSchema: deliveryResult,
+      },
+      outstanding: {
+        required: false,
+        feature: 'conversations',
+        summary: 'List sent requests still awaiting an answer for the active session.',
+        errors: ['UNSUPPORTED_OP', 'UNAVAILABLE'],
+        inputSchema: { type: 'object', properties: {} },
         outputSchema: {
           type: 'object',
-          required: ['delivered'],
-          properties: { delivered: { type: 'boolean' }, messageId: { type: ['string', 'null'] } },
+          required: ['requests'],
+          properties: { requests: { type: 'array', items: { $ref: '#/models/AgentMessage' } } },
         },
       },
       inbox: {
-        required: false,
-        feature: 'inbox',
-        summary: 'Read pending messages for the current identity.',
-        errors: ['UNSUPPORTED_OP', 'UNAVAILABLE'],
-        inputSchema: { type: 'object', properties: { limit: { type: 'integer', default: 20 } } },
-        outputSchema: {
-          type: 'object',
-          required: ['messages'],
-          properties: { messages: { type: 'array', items: { $ref: '#/models/AgentMessage' } } },
-        },
-      },
-      rooms: {
-        required: false,
-        feature: 'rooms',
-        summary: 'List active messaging rooms/channels and their membership metadata.',
-        errors: ['UNSUPPORTED_OP', 'UNAVAILABLE'],
+        ...messagingV110.operations.inbox,
+        summary: 'Read pending messages. With cursor support, pass the latest nextCursor for changes or omit it to revisit deferred messages.',
         inputSchema: {
-          title: 'AgentMessagingRoomsParams',
           type: 'object',
           properties: {
-            includeArchived: { type: 'boolean', default: false },
-            limit: { type: 'integer', minimum: 1, default: 50 },
+            ...messagingV110.operations.inbox.inputSchema.properties,
+            cursor: { type: 'string', description: 'Opaque checkpoint for this session only.' },
           },
         },
         outputSchema: {
-          title: 'AgentMessagingRoomsResult',
-          type: 'object',
-          required: ['rooms'],
+          ...messagingV110.operations.inbox.outputSchema,
           properties: {
-            rooms: {
-              type: 'array',
-              items: { $ref: '#/models/AgentMessagingRoom' },
-            },
-          },
-        },
-      },
-      peers: {
-        required: false,
-        feature: 'peers',
-        summary: 'Discover active peer agents/sessions registered on the messaging transport.',
-        errors: ['UNSUPPORTED_OP', 'UNAVAILABLE'],
-        inputSchema: {
-          title: 'AgentMessagingPeersParams',
-          type: 'object',
-          properties: {
-            room: { type: ['string', 'null'] },
-            status: { enum: ['online', 'idle', 'offline', 'all'], default: 'online' },
-            limit: { type: 'integer', minimum: 1, default: 100 },
-          },
-        },
-        outputSchema: {
-          title: 'AgentMessagingPeersResult',
-          type: 'object',
-          required: ['peers'],
-          properties: {
-            peers: {
-              type: 'array',
-              items: { $ref: '#/models/AgentMessagingPeer' },
-            },
+            ...messagingV110.operations.inbox.outputSchema.properties,
+            nextCursor: { type: 'string' },
           },
         },
       },
       ack: {
-        required: false,
-        feature: 'ack',
-        summary: 'Acknowledge or mark a received message as handled so it is not redelivered.',
-        errors: ['INVALID_PARAMS', 'UNSUPPORTED_OP', 'UNAVAILABLE'],
-        inputSchema: {
-          title: 'AgentMessagingAckParams',
-          type: 'object',
-          required: ['messageId'],
-          properties: {
-            messageId: { type: 'string', minLength: 1 },
-            identity: { type: ['string', 'null'] },
-            status: { enum: ['handled', 'rejected', 'deferred'], default: 'handled' },
-            note: { type: ['string', 'null'] },
-          },
-        },
+        ...messagingV110.operations.ack,
+        summary: 'With dispositions, deferred remains pending. Handled and rejected are distinct terminal outcomes.',
         outputSchema: {
-          title: 'AgentMessagingAckResult',
-          type: 'object',
-          required: ['acknowledged', 'messageId'],
+          ...messagingV110.operations.ack.outputSchema,
           properties: {
-            acknowledged: { type: 'boolean' },
-            messageId: { type: 'string' },
-            acknowledgedAt: { type: ['string', 'null'] },
-          },
-        },
-      },
-      'webhook-verify': {
-        required: false,
-        feature: 'webhook-verify',
-        summary: 'Verify an inbound messaging webhook payload signature and replay timestamp window.',
-        errors: ['INVALID_PARAMS', 'PERMISSION_DENIED', 'UNSUPPORTED_OP'],
-        inputSchema: {
-          title: 'AgentMessagingWebhookVerifyParams',
-          type: 'object',
-          required: ['payload', 'signature'],
-          properties: {
-            payload: { type: 'string', description: 'Raw serialized webhook request body.' },
-            signature: { type: 'string', description: 'Signature header value (e.g. sha256=<hex>).' },
-            timestamp: { type: ['string', 'null'], description: 'Optional timestamp header value for replay-skew protection.' },
-            headers: {
-              type: 'object',
-              additionalProperties: { type: 'string' },
-              description: 'Optional normalized lowercase HTTP headers.',
-            },
-            secretRef: {
-              type: ['string', 'null'],
-              description: 'Optional secret alias or endpoint key when verifying multiple webhook sources.',
-            },
-            maxSkewSeconds: { type: 'integer', minimum: 0, default: 300 },
-          },
-        },
-        outputSchema: {
-          title: 'AgentMessagingWebhookVerifyResult',
-          type: 'object',
-          required: ['valid'],
-          properties: {
-            valid: { type: 'boolean' },
-            reason: { type: ['string', 'null'] },
-            verifiedAt: { type: ['string', 'null'] },
-            keyId: { type: ['string', 'null'] },
+            ...messagingV110.operations.ack.outputSchema.properties,
+            status: messageDisposition,
           },
         },
       },
     },
-    stateProjection: {
-      description: 'Status and cached inbox projections may optionally be served via atomic state files when daemon IPC is paired with hybrid transport.',
-      fields: {
-        registryFile: 'Optional path to status/identity snapshot JSON',
-      },
-      operations: {
-        status: {
-          source: 'registryFile',
-          strategy: 'direct',
-        },
-      },
-    },
-    events: [
-      {
-        type: 'message.received',
-        summary: 'A new inbound message arrived for a subscribed agent.',
-        payload: {
-          type: 'object',
-          required: ['id', 'from'],
-          properties: {
-            id: { type: 'string' },
-            from: { type: 'string' },
-            room: { type: 'string' },
-            body: { type: 'string' },
-          },
-        },
-      },
-    ],
-    referenceImplementations: { providers: ['ryanhelms/agent-bus'], consumers: ['ryanhelms/northstar'] },
-    related: ['singleton-di', 'hybrid-state-exec-ipc', 'typed-pubsub-suppression'],
     aiHints: {
-      constructorRecipe:
-        'Prefer Unix domain socket IPC (or mcp-bridge) for sub-10ms daemon delivery, falling back to exec when resident daemon is inactive.',
-      invariants: ['Use correlationId to pair request/reply flows across asynchronous deliveries.'],
+      constructorRecipe: 'Require conversations for ask/reply, cursor for incremental reads, and dispositions before deferring.',
+      invariants: [
+        'Keep correlationId stable across related messages and use replyTo for an exact parent.',
+        'Reuse submissionId only when retrying the identical message under the same session.',
+        'Treat message.received as a wake-up hint. Reconcile the authorized inbox after reconnecting.',
+      ],
     },
   },
   {

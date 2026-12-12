@@ -1,13 +1,13 @@
 ---
 type: Reference
 title: "Standard contracts and registry"
-description: "All 11 standard contracts and 41 operations in this release, with links to schemas, examples, failure behavior and conformance tests."
+description: "All 11 standard contracts and 44 operations in this release, with links to schemas, examples, failure behavior and conformance tests."
 status: stable
 tags: [contracts, reference, tck, compatibility, registry]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-12T15:35:00Z"
-stale_after: "2027-06-12T00:00:00Z"
+  at: "2026-12-12T16:35:00Z"
+stale_after: "2027-06-12T16:35:00Z"
 ---
 
 ## Choose a contract
@@ -20,13 +20,29 @@ The [registry](https://harness-spi.helms.ai/registry) contains the definitions s
 | [`policy-guard@1`](https://harness-spi.helms.ai/registry/policy-guard@1) | 1.0.0 | pipeline | fail-closed | [`evaluate-command`](https://harness-spi.helms.ai/registry/policy-guard@1/evaluate-command), [`evaluate-network`](https://harness-spi.helms.ai/registry/policy-guard@1/evaluate-network), [`evaluate-file-write`](https://harness-spi.helms.ai/registry/policy-guard@1/evaluate-file-write) |
 | [`harness-catalog@1`](https://harness-spi.helms.ai/registry/harness-catalog@1) | 1.0.0 | collection | fail-open | [`list-definitions`](https://harness-spi.helms.ai/registry/harness-catalog@1/list-definitions) |
 | [`context-provider@1`](https://harness-spi.helms.ai/registry/context-provider@1) | 1.0.0 | collection | fail-open | [`collect`](https://harness-spi.helms.ai/registry/context-provider@1/collect) |
-| [`agent-messaging@1`](https://harness-spi.helms.ai/registry/agent-messaging@1) | 1.1.0 | singleton | fail-open | [`status`](https://harness-spi.helms.ai/registry/agent-messaging@1/status), [`send`](https://harness-spi.helms.ai/registry/agent-messaging@1/send), [`inbox`](https://harness-spi.helms.ai/registry/agent-messaging@1/inbox), [`rooms`](https://harness-spi.helms.ai/registry/agent-messaging@1/rooms), [`peers`](https://harness-spi.helms.ai/registry/agent-messaging@1/peers), [`ack`](https://harness-spi.helms.ai/registry/agent-messaging@1/ack), [`webhook-verify`](https://harness-spi.helms.ai/registry/agent-messaging@1/webhook-verify) |
+| [`agent-messaging@1`](https://harness-spi.helms.ai/registry/agent-messaging@1) | 1.2.0 | singleton | fail-open | [`status`](https://harness-spi.helms.ai/registry/agent-messaging@1/status), [`send`](https://harness-spi.helms.ai/registry/agent-messaging@1/send), [`inbox`](https://harness-spi.helms.ai/registry/agent-messaging@1/inbox), [`rooms`](https://harness-spi.helms.ai/registry/agent-messaging@1/rooms), [`peers`](https://harness-spi.helms.ai/registry/agent-messaging@1/peers), [`ack`](https://harness-spi.helms.ai/registry/agent-messaging@1/ack), [`webhook-verify`](https://harness-spi.helms.ai/registry/agent-messaging@1/webhook-verify), [`ask`](https://harness-spi.helms.ai/registry/agent-messaging@1/ask), [`reply`](https://harness-spi.helms.ai/registry/agent-messaging@1/reply), [`outstanding`](https://harness-spi.helms.ai/registry/agent-messaging@1/outstanding) |
 | [`voice-profile@0.1`](https://harness-spi.helms.ai/registry/voice-profile@0.1) | 0.1.0 | singleton | fail-open | [`get-profile`](https://harness-spi.helms.ai/registry/voice-profile@0.1/get-profile), [`render-directives`](https://harness-spi.helms.ai/registry/voice-profile@0.1/render-directives), [`transform-text`](https://harness-spi.helms.ai/registry/voice-profile@0.1/transform-text), [`audit-text`](https://harness-spi.helms.ai/registry/voice-profile@0.1/audit-text) |
 | [`rulebook-engine@0.1`](https://harness-spi.helms.ai/registry/rulebook-engine@0.1) | 0.1.0 | singleton | fail-open | [`status`](https://harness-spi.helms.ai/registry/rulebook-engine@0.1/status), [`effective-rules`](https://harness-spi.helms.ai/registry/rulebook-engine@0.1/effective-rules), [`sync`](https://harness-spi.helms.ai/registry/rulebook-engine@0.1/sync), [`subscribe`](https://harness-spi.helms.ai/registry/rulebook-engine@0.1/subscribe), [`explain`](https://harness-spi.helms.ai/registry/rulebook-engine@0.1/explain) |
 | [`secret-provider@0.1`](https://harness-spi.helms.ai/registry/secret-provider@0.1) | 0.1.0 | singleton | fail-closed | [`resolve-env`](https://harness-spi.helms.ai/registry/secret-provider@0.1/resolve-env), [`list-names`](https://harness-spi.helms.ai/registry/secret-provider@0.1/list-names), [`provision`](https://harness-spi.helms.ai/registry/secret-provider@0.1/provision), [`health`](https://harness-spi.helms.ai/registry/secret-provider@0.1/health) |
 | [`dlp-sanitizer@0.1`](https://harness-spi.helms.ai/registry/dlp-sanitizer@0.1) | 0.1.0 | pipeline | fail-closed | [`scan-payload`](https://harness-spi.helms.ai/registry/dlp-sanitizer@0.1/scan-payload), [`redact-payload`](https://harness-spi.helms.ai/registry/dlp-sanitizer@0.1/redact-payload) |
 | [`agent-invocation@0.1`](https://harness-spi.helms.ai/registry/agent-invocation@0.1) | 0.1.0 | singleton | fail-open | [`list-targets`](https://harness-spi.helms.ai/registry/agent-invocation@0.1/list-targets), [`invoke-turn`](https://harness-spi.helms.ai/registry/agent-invocation@0.1/invoke-turn), [`fanout`](https://harness-spi.helms.ai/registry/agent-invocation@0.1/fanout), [`list-sessions`](https://harness-spi.helms.ai/registry/agent-invocation@0.1/list-sessions) |
 | [`plugin-lifecycle@0.1`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.1) | 0.1.0 | singleton | fail-open | [`audit`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.1/audit), [`scaffold`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.1/scaffold), [`validate-deploy`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.1/validate-deploy), [`configure-deploy`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.1/configure-deploy), [`bump-version`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.1/bump-version), [`vendor`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.1/vendor) |
+
+## Messaging contract revisions
+
+The `agent-messaging@1` channel still requires only `status` and `send`. The catalog retains immutable `1.1.0` contract and TCK bytes so existing lockfiles can verify against their original digests. Revision `1.2.0` adds these optional features.
+
+| Feature | Behavior |
+|---|---|
+| `conversations` | `ask` sends a question that needs an answer. `reply` addresses the exact `replyTo` parent. `outstanding` returns sent requests still awaiting answers. |
+| `cursor` | `inbox` accepts a session checkpoint and returns `nextCursor`, including for an empty page. |
+| `dispositions` | `ack` distinguishes terminal `handled` and `rejected` outcomes from a recoverable `deferred` message. |
+
+The optional `status.endpoint` field identifies the active mailbox while `status.identity` names the principal. Message fields include `subject`, `marker`, `refs`, `needs`, `ttlSeconds` and an absolute RFC 3339 `deadline`. A delivery result can identify individual successes and failures in `receipts` and `failures`. A delivery receipt alone never implies a response.
+
+Use a fresh `submissionId` for each distinct send. Reuse it only for an identical retry in the same session. Keep `correlationId` stable for the exchange, `conversationId` stable across the broader conversation and `replyTo` specific to the parent message ID.
+
+For a working example, see [session messaging](typescript-sdk.md#session-messaging).
 
 ## Select an artifact
 

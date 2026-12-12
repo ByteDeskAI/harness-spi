@@ -6,17 +6,17 @@ status: stable
 tags: [troubleshooting, errors, doctor, explain, transport, tck]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-12T15:48:00Z"
-stale_after: "2027-06-12T00:00:00Z"
+  at: "2026-12-12T16:39:00Z"
+stale_after: "2027-06-12T16:39:00Z"
 ---
 
 Start by identifying the failing layer. A catalog can resolve a definition while the local provider list is empty. A provider can pass a health check and still reject an operation.
 
 ## Check the installed files
 
-In a source checkout, run `node scripts/harness-spi.mts --help`. It should print command usage before you configure a catalog or register a provider.
+From the installed plugin directory or source checkout, run `node scripts/harness-spi.mts --help`. It should print command usage before you configure a catalog or register a provider.
 
-The v0.9.0 source manifest for marketplace packaging omits `catalog/src/` and `server/`. A copy assembled from that file list alone fails with `ERR_MODULE_NOT_FOUND` before the CLI can handle a command. The website and the marketplace have separate release workflows, so check which files your installation contains.
+Older marketplace copies can fail with `ERR_MODULE_NOT_FOUND` before the CLI handles a command. Check for the catalog and server modules listed in `vendor.json` in the source checkout. The CLI and [messaging client](../reference/typescript-sdk.md#session-messaging) need these imports even when using a remote catalog. If files are missing, update the installed plugin or use the source checkout. The website and marketplace have separate release workflows.
 
 For a working local setup, follow the [source quickstart](../getting-started/quickstart.md) and [connect the host](studio.md) to the absolute path of that checkout's entry point. Changing the catalog URL cannot repair an import error.
 

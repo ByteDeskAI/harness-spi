@@ -9,11 +9,23 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildBaseObjects } from './src/base-objects.mts';
 import { CONTRACTS } from './src/contracts.mts';
+import { messagingV110, messagingTckV110 } from './src/messaging-v110.mts';
+import type { ContractSpecification, TckSuite } from '../lib/types.mts';
 import { PATTERNS } from './src/patterns.mts';
 import { SCHEMAS } from './src/schemas.mts';
 import { KERNEL_TCK } from './src/kernel-tck.mts';
 import { TCK_SUITES } from './src/tck.mts';
 import { TEMPLATES } from './src/templates.mts';
+
+interface PublishedRevision {
+  readonly spec: ContractSpecification;
+  readonly suite?: TckSuite;
+}
+
+// Never rewrite old contract or TCK bytes when a channel advances.
+const archivedRevisions: readonly PublishedRevision[] = [
+  { spec: messagingV110, suite: messagingTckV110 },
+];
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const OUT = path.join(ROOT, 'dist', 'catalog');
@@ -136,39 +148,49 @@ export function buildCatalog(outDir: string = OUT): BuildCatalogResult {
     sha256: string;
   }> = [];
   for (const contract of CONTRACTS) {
-    const rev = contract.version || '1.0.0';
+    const rev = contract.version;
     const slug = contract.id.replace(/\//g, '__');
-    const enriched = {
-      ...contract,
-      spiVersion: SPI_VERSION,
-      chunkId: `contract:${contract.id}`,
-      estimatedTokens: estimateTokens(contract),
-      tckUrl: `/v0.1/tck/${slug}.tck.json`,
-      immutableUrl: `/v0.1/contracts/${slug}/${rev}/contract.json`,
-      immutableTckUrl: `/v0.1/contracts/${slug}/${rev}/tck.json`,
-      versionsUrl: `/v0.1/contracts/${slug}/versions.json`,
-    };
+    const revisions: readonly PublishedRevision[] = [
+      { spec: contract, suite: TCK_SUITES[contract.id] },
+      ...archivedRevisions.filter(item => item.spec.id === contract.id),
+    ];
+    const revisionArtifacts = revisions.map(({ spec, suite }) => {
+      const base = `/v0.1/contracts/${slug}/${spec.version}`;
+      const enriched = {
+        ...spec,
+        spiVersion: SPI_VERSION,
+        chunkId: `contract:${spec.id}`,
+        estimatedTokens: estimateTokens(spec),
+        tckUrl: `/v0.1/tck/${slug}.tck.json`,
+        immutableUrl: `${base}/contract.json`,
+        immutableTckUrl: `${base}/tck.json`,
+        versionsUrl: `/v0.1/contracts/${slug}/versions.json`,
+      };
+      const immutable = writeArtifact(enriched.immutableUrl, enriched);
+      const tck = suite && writeArtifact(enriched.immutableTckUrl, { ...suite, version: spec.version });
+      return {
+        enriched,
+        entry: {
+          version: spec.version,
+          status: spec.status || 'stable',
+          trust: 'official',
+          contractUrl: immutable.path,
+          contractSha256: immutable.sha256,
+          tckUrl: tck?.path ?? null,
+          tckSha256: tck?.sha256 ?? null,
+        },
+      };
+    });
+    const current = revisionArtifacts[0];
+    if (!current) throw new Error(`No current revision for ${contract.id}`);
+    const { enriched } = current;
     const meta = writeArtifact(`/v0.1/contracts/${slug}.json`, enriched);
-    const immMeta = writeArtifact(`/v0.1/contracts/${slug}/${rev}/contract.json`, enriched);
-    const rawSuite = TCK_SUITES[contract.id];
-    const suite = rawSuite ? { ...rawSuite, version: rev } : null;
-    const immTckMeta = suite ? writeArtifact(`/v0.1/contracts/${slug}/${rev}/tck.json`, suite) : null;
-    writeArtifact(`/v0.1/contracts/${slug}/versions.json`, {
+    writeArtifact(enriched.versionsUrl, {
       spiVersion: SPI_VERSION,
       contract: contract.id,
       latest: rev,
       latestStable: rev.includes('-') ? null : rev,
-      versions: [
-        {
-          version: rev,
-          status: contract.status || 'stable',
-          trust: 'official',
-          contractUrl: immMeta.path,
-          contractSha256: immMeta.sha256,
-          tckUrl: immTckMeta ? immTckMeta.path : null,
-          tckSha256: immTckMeta ? immTckMeta.sha256 : null,
-        },
-      ],
+      versions: revisionArtifacts.map(item => item.entry),
     });
     contractIndex.push({
       id: contract.id,
@@ -181,7 +203,7 @@ export function buildCatalog(outDir: string = OUT): BuildCatalogResult {
       supportedTransports: contract.supportedTransports,
       tags: contract.tags,
       url: meta.path,
-      immutableUrl: immMeta.path,
+      immutableUrl: enriched.immutableUrl,
       versionsUrl: `/v0.1/contracts/${slug}/versions.json`,
       tckUrl: enriched.tckUrl,
       estimatedTokens: meta.estimatedTokens,

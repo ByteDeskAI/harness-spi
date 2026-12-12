@@ -1,5 +1,5 @@
 {
-  "$comment": "Vendored into ryanhelms/marketplace by CI; test/, catalog/, server/, studio/, site/, .rules/, and .agents/ are excluded from the ultra-thin marketplace plugin copy.",
+  "$comment": "Vendored into ryanhelms/marketplace by CI; include only the catalog and server modules imported by the shipped runtime. Exclude generated catalogs, development tools and website sources.",
   "enabled": true,
   "test": "npm test",
   "output": [
@@ -11,6 +11,13 @@
     "mcp_config.json",
     "capabilities.json",
     "assets/studio.html",
+    "catalog/src/contracts.mts",
+    "catalog/src/kernel-tck.mts",
+    "catalog/src/messaging-v110.mts",
+    "catalog/src/tck.mts",
+    "server/handler.mts",
+    "server/node-server.mts",
+    "server/writable-store.mts",
     "lib",
     "scripts",
     "skills",

@@ -20,6 +20,7 @@ export type SpiErrorCode =
   | 'INVALID_REQUEST'
   | 'INVALID_PARAMS'
   | 'UNSUPPORTED_OP'
+  | 'SESSION_MISMATCH'
   | 'TIMEOUT'
   | 'UNAVAILABLE'
   | 'PERMISSION_DENIED'
@@ -80,7 +81,18 @@ import type {
   AgentMessagingRoomsParams,
   AgentMessagingRoomsResult,
   AgentMessagingV1,
+  AgentMessagingV1AskParams,
+  AgentMessagingV1AskResult,
   AgentMessagingV1ErrorCode,
+  AgentMessagingV1InboxParams,
+  AgentMessagingV1InboxResult,
+  AgentMessagingV1MessageReceivedEvent,
+  AgentMessagingV1OutstandingResult,
+  AgentMessagingV1ReplyParams,
+  AgentMessagingV1ReplyResult,
+  AgentMessagingV1SendParams,
+  AgentMessagingV1SendResult,
+  AgentMessagingV1StatusResult,
   AgentMessagingWebhookVerifyParams,
   AgentMessagingWebhookVerifyResult,
   AgentSessionStatus,
@@ -188,7 +200,18 @@ export type {
   AgentMessagingRoomsParams,
   AgentMessagingRoomsResult,
   AgentMessagingV1,
+  AgentMessagingV1AskParams,
+  AgentMessagingV1AskResult,
   AgentMessagingV1ErrorCode,
+  AgentMessagingV1InboxParams,
+  AgentMessagingV1InboxResult,
+  AgentMessagingV1MessageReceivedEvent,
+  AgentMessagingV1OutstandingResult,
+  AgentMessagingV1ReplyParams,
+  AgentMessagingV1ReplyResult,
+  AgentMessagingV1SendParams,
+  AgentMessagingV1SendResult,
+  AgentMessagingV1StatusResult,
   AgentMessagingWebhookVerifyParams,
   AgentMessagingWebhookVerifyResult,
   AgentSessionStatus,
@@ -335,6 +358,8 @@ export type IpcProtocol = 'unix' | 'pipe' | 'http' | 'https' | 'mcp-bridge';
 
 export interface IpcTransportConfig {
   readonly protocol: IpcProtocol;
+  /** Require a session-scoped Unix socket and per-request proof. */
+  readonly sessionBound?: boolean;
   readonly socketPath?: string;
   readonly pipeName?: string;
   readonly endpoint?: string;
@@ -448,6 +473,8 @@ export type InjectedProvidersMap<TRegistry extends ContractRegistryMap<TRegistry
 };
 
 export interface WireRequestContext {
+  /** HMAC proof, never the session key. */
+  readonly sessionBinding?: string;
   readonly caller?: string;
   readonly workspace?: string | null;
   readonly traceId?: string;
@@ -616,6 +643,8 @@ export interface ExplainReport {
 }
 
 export interface TransportInvokeResult<TResult = unknown> {
+  /** Only transport-confirmed non-dispatch permits another attempt at a write. */
+  readonly notDispatched?: boolean;
   readonly ok: boolean;
   readonly transport?: RuntimeTransportKind;
   readonly result?: TResult;

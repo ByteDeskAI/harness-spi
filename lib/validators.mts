@@ -3,6 +3,7 @@
 // wire/event envelopes, user/workspace bindings, and whole plugin repositories —
 // always resolving referenced contracts directly from their authoritative local or remote Contract URI.
 import fs from 'node:fs';
+import { containsBinding } from './invocation-policy.mts';
 import path from 'node:path';
 import { checkDescriptorHealth, listProviders } from './container.mts';
 import { lintContract } from './contracts-lifecycle.mts';
@@ -42,6 +43,7 @@ const VALID_ERROR_CODES: readonly string[] = [
   'INVALID_PARAMS',
   'UNSUPPORTED_OP',
   'TIMEOUT',
+  'SESSION_MISMATCH',
   'UNAVAILABLE',
   'PERMISSION_DENIED',
   'SCHEMA_MISMATCH',
@@ -402,6 +404,7 @@ export class SpiValidator {
     const errors: string[] = [];
     const warnings: string[] = [];
 
+    if (containsBinding(desc, env)) errors.push('Session bindings cannot be saved in provider descriptors.');
     if (!SUPPORTED_SPI_VERSIONS.includes(String(desc.spiVersion || '') as (typeof SUPPORTED_SPI_VERSIONS)[number])) {
       errors.push(`Invalid or missing spiVersion "${desc.spiVersion}" (expected one of: ${SUPPORTED_SPI_VERSIONS.join(', ')}).`);
     }
@@ -436,6 +439,12 @@ export class SpiValidator {
     if (ipcCfg) {
       if (!VALID_IPC_PROTOCOLS.includes(ipcCfg.protocol)) {
         errors.push(`Invalid ipc.protocol "${ipcCfg.protocol}" (valid: ${VALID_IPC_PROTOCOLS.join(', ')}).`);
+      }
+      if (ipcCfg.sessionBound !== undefined && typeof ipcCfg.sessionBound !== 'boolean') {
+        errors.push('ipc.sessionBound must be a boolean.');
+      }
+      if (ipcCfg.sessionBound && (ipcCfg.protocol !== 'unix' || !ipcCfg.socketPath)) {
+        errors.push('ipc.sessionBound requires a Unix socketPath.');
       }
       if (ipcCfg.protocol === 'http' && ipcCfg.endpoint) {
         try {
@@ -740,6 +749,13 @@ export class SpiValidator {
         }
       }
       if (typeof obj.op !== 'string' || !obj.op.trim()) errors.push('Request envelope missing non-empty string "op".');
+      const context = obj.context;
+      if (context && typeof context === 'object' && 'sessionBinding' in context) {
+        if (typeof context.sessionBinding !== 'string' || !/^[0-9a-f]{64}$/.test(context.sessionBinding)
+          || !('traceId' in context) || typeof context.traceId !== 'string' || !/^\d{13}_[0-9a-f]{32}$/.test(context.traceId)) {
+          errors.push('Malformed session proof or nonce.');
+        }
+      }
       if (contractRef) {
         const resolved = await resolveEnvelopeContract(
           contractRef,

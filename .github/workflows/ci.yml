@@ -22,6 +22,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Build catalog & MCP Apps Studio and run Harness SPI test suite
         run: npm run verify
+      - name: Verify committed contract bindings match the catalog
+        run: git diff --exit-code -- lib/generated-contracts.mts
       - name: Verify rulebook projections
         run: |
           if [ -f ".rules/sync.mjs" ]; then

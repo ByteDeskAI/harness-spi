@@ -33,7 +33,7 @@
     {
       "kind": "skill",
       "name": "harness-spi-author",
-      "summary": "Choose a contract, build a provider or consumer, and check conformance."
+      "summary": "Build a provider or consumer and verify conformance. Messaging 1.2.0 supports session-bound conversations and an optional two-session test. The SDK combines concurrent inbox notifications and resumes from a saved cursor."
     },
     {
       "kind": "skill",
@@ -43,7 +43,7 @@
     {
       "kind": "mcp",
       "name": "harness-spi",
-      "summary": "57 model tools and 3 app-only tools for contract discovery, local resolution and verification."
+      "summary": "57 model tools and 3 app-only tools for contract discovery, local resolution and verification. The plugin bundles the startup modules for the CLI and messaging client."
     }
   ],
   "quickstart": [

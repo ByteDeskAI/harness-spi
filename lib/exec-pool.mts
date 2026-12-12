@@ -4,6 +4,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { childEnvironment, isMessagingWrite } from './invocation-policy.mts';
 import { SPI_VERSION } from './paths.mts';
 import type {
   ExecTransportConfig,
@@ -131,16 +132,29 @@ function clearRequestTimers(req: QueuedWorkerRequest): void {
 }
 
 function buildSpawnEnv(baseEnv: NodeJS.ProcessEnv, configEnv?: Record<string, string>): NodeJS.ProcessEnv {
-  return {
+  return childEnvironment({
     PYTHONUNBUFFERED: '1',
     ...baseEnv,
     ...(configEnv || {}),
     HARNESS_SPI_VERSION: SPI_VERSION,
-  };
+  });
 }
 
-function computeEnvFingerprint(spawnEnv: NodeJS.ProcessEnv): string {
+function mayResubmit(request: QueuedWorkerRequest): boolean {
+  const { contract, op } = request.opts.envelope;
+  return request.wasReused && !isMessagingWrite(contract, op);
+}
+
+function computeEnvFingerprint(spawnEnv: NodeJS.ProcessEnv, opts: ExecInvokeOptions): string {
   const hash = crypto.createHash('sha256');
+  // Partition by host context, including the binding stripped from child env.
+  // Exclude per-invocation fields such as deadlines and trace IDs.
+  hash.update(JSON.stringify([
+    opts.env.HARNESS_SPI_SESSION_BINDING,
+    opts.envelope.context?.workspace,
+    opts.envelope.context?.caller,
+  ]));
+  hash.update('\0');
   const keys = Object.keys(spawnEnv).sort();
   for (const key of keys) {
     const val = spawnEnv[key];
@@ -150,7 +164,7 @@ function computeEnvFingerprint(spawnEnv: NodeJS.ProcessEnv): string {
     hash.update(val);
     hash.update('\0');
   }
-  return hash.digest('hex').slice(0, 16);
+  return hash.digest('hex');
 }
 
 export function computeFileMtimeSignature(command: string, args: readonly string[]): string {
@@ -339,7 +353,14 @@ function classifyExecStdinMode(command: string, args: readonly string[], mtimeSi
 function parseEnvelopeResponse<TResult = unknown>(
   parsed: Record<string, unknown>,
   durationMs: number,
+  request: WireRequestEnvelope,
 ): TransportInvokeResult<TResult> {
+  if (request.contract === 'agent-messaging@1' && (parsed?.id !== request.id || parsed.spi !== request.spi)) {
+    return {
+      ok: false, transport: 'exec',
+      error: { code: 'SCHEMA_MISMATCH', message: 'Uncorrelated messaging response' },
+    };
+  }
   if (parsed.ok === false) {
     const errObj = parsed.error as SpiError | undefined;
     return {
@@ -455,7 +476,7 @@ export function invokeExecOneShot<TResult = unknown>(
         });
         return;
       }
-      finish(parseEnvelopeResponse<TResult>(parsed, durationMs));
+      finish(parseEnvelopeResponse<TResult>(parsed, durationMs, opts.envelope));
     });
 
     child.stdin.end(`${JSON.stringify(opts.envelope)}\n`);
@@ -483,7 +504,7 @@ export class ExecWorkerPool {
     const args = Array.isArray(opts.config.args) ? [...opts.config.args] : [];
     const argsJson = JSON.stringify(args);
     const spawnEnv = buildSpawnEnv(opts.env, opts.config.env);
-    const envFingerprint = computeEnvFingerprint(spawnEnv);
+    const envFingerprint = computeEnvFingerprint(spawnEnv, opts);
     const mtimeSignature = computeFileMtimeSignature(opts.config.command, args);
     const baseGroupKey = `${opts.descriptor.contract}\0${opts.descriptor.id}\0${opts.config.command}\0${argsJson}\0${envFingerprint}`;
     const stdinMode = classifyExecStdinMode(opts.config.command, args, mtimeSignature);
@@ -714,7 +735,7 @@ export class ExecWorkerPool {
         worker.activeRequest = null;
         clearRequestTimers(next);
         this.evictWorker(worker, 'write-error');
-        if (next.wasReused) {
+        if (mayResubmit(next)) {
           next.resolve({ kind: 'retry-oneshot' });
         } else {
           next.resolve({
@@ -733,7 +754,7 @@ export class ExecWorkerPool {
       }
       clearRequestTimers(next);
       this.evictWorker(worker, 'write-throw');
-      if (next.wasReused) {
+      if (mayResubmit(next)) {
         next.resolve({ kind: 'retry-oneshot' });
       } else {
         next.resolve({
@@ -820,7 +841,7 @@ export class ExecWorkerPool {
         const active = worker.activeRequest;
         worker.activeRequest = null;
         clearRequestTimers(active);
-        if (active.wasReused) {
+        if (mayResubmit(active)) {
           active.resolve({ kind: 'retry-oneshot' });
         } else {
           active.resolve({
@@ -866,7 +887,7 @@ export class ExecWorkerPool {
         const active = worker.activeRequest;
         worker.activeRequest = null;
         clearRequestTimers(active);
-        if (active.wasReused) {
+        if (mayResubmit(active)) {
           active.resolve({ kind: 'retry-oneshot' });
         } else {
           const errSuffix = worker.stderrTail.trim() ? `: ${worker.stderrTail.trim()}` : '';
@@ -926,7 +947,8 @@ export class ExecWorkerPool {
     }
 
     const respId = typeof parsed.id === 'string' ? parsed.id : null;
-    if (respId !== null && respId !== active.id && respId !== 'req' && respId !== 'parse-error') {
+    if (active.opts.envelope.contract !== 'agent-messaging@1'
+      && respId !== null && respId !== active.id && respId !== 'req' && respId !== 'parse-error') {
       // Ignore stale out-of-band line that does not match active correlation ID.
       return;
     }
@@ -938,7 +960,7 @@ export class ExecWorkerPool {
     const durationMs = Date.now() - active.enqueuedAt;
     active.resolve({
       kind: 'result',
-      result: parseEnvelopeResponse(parsed, durationMs),
+      result: parseEnvelopeResponse(parsed, durationMs, active.opts.envelope),
     });
   }
 
@@ -982,7 +1004,7 @@ export class ExecWorkerPool {
       const active = worker.activeRequest;
       worker.activeRequest = null;
       clearRequestTimers(active);
-      if (active.wasReused && reason !== 'shutdown') {
+      if (mayResubmit(active) && reason !== 'shutdown') {
         active.resolve({ kind: 'retry-oneshot' });
       } else {
         active.resolve({

@@ -267,6 +267,8 @@ export class StructuredPiiDlpProvider extends ExecProviderBase<DlpSanitizerV01> 
   readonly execConfig: ExecTransportConfig = {
     command: process.execPath,
     args: [SCRIPT_PATH],
+    pool: true,
+    keepAliveMs: 15_000,
     timeoutMs: 5000,
   };
 

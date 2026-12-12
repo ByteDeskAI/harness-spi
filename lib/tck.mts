@@ -563,3 +563,5 @@ export class SpiTckRunner {
 export async function runTckVerification(opts: RunTckOptions): Promise<TckVerificationResult> {
   return new SpiTckRunner({ env: opts.env ?? process.env, workspaceRoot: opts.workspaceRoot ?? process.cwd() }).verify(opts);
 }
+
+export { verifyMessagingExchange, type MessagingExchangeOptions, type MessagingExchangeResult } from './messaging-tck.mts';

@@ -251,7 +251,7 @@ export class XdgMaildirSpoolProvider extends ExecProviderBase<AgentMessagingV1> 
     };
   }
 
-  protected override getHandlers(): SpiOperationHandlers<AgentMessagingV1> {
+  protected override getHandlers(): Partial<SpiOperationHandlers<AgentMessagingV1>> {
     return {
       status: () => this.status(),
       send: (params) => this.send(params),

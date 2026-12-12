@@ -2,6 +2,14 @@
 
 ## 2026-12-12
 
+- Added a [session inbox reader](reference/typescript-sdk.md#notifications-and-recovery) that combines concurrent wake notifications and advances its checkpoint only after the host accepts each page.
+
+- Included the catalog and server modules needed at plugin startup. The [package check](reference/site-maintenance.md#check-the-marketplace-boundary) runs the CLI and messaging client in an isolated copy.
+- Updated the core registry with typed examples for all 44 operations, including `ask`, `reply` and `outstanding`.
+- Documented [messaging contract 1.2.0](reference/contracts-and-registry.md#messaging-contract-revisions), retained immutable 1.1.0 contract and suite digests, and added generated binding drift checks.
+- Added [TypeScript session messaging](reference/typescript-sdk.md#session-messaging) with session-bound Unix routing, conservative retries, incremental reads, local notifications and an opt-in two-session exchange test.
+- Enabled warm NDJSON workers in the example structured data scanner.
+
 - Adopted the shared Helms site layout, local fonts and theme checks. Documented how to preview package updates, compare the shared design files and verify deployment of a custom site.
 
 - Updated the Harness SPI guide with isolated first-call examples, generated client tutorials, Studio instructions, security guidance, diagnostic procedures and deployment checks.

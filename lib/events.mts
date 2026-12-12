@@ -1,6 +1,7 @@
 // Contract-scoped CloudEvents pub/sub, typed SpiEventBus<TRegistry>, subscriptions, echo-loop suppressions, and audit logging.
 import { spawn, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
+import { childEnvironment } from './invocation-policy.mts';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -353,7 +354,7 @@ export function dispatchContractEvent<TData = Record<string, unknown>>(
 
     const payload = `${JSON.stringify(event)}\n`;
     const childEnv: NodeJS.ProcessEnv = {
-      ...env,
+      ...childEnvironment(env),
       HARNESS_SPI_VERSION: SPI_VERSION,
       HARNESS_SPI_CONTRACT: event.contract,
       HARNESS_SPI_EVENT_TYPE: event.type,
@@ -398,6 +399,12 @@ export function dispatchContractEvent<TData = Record<string, unknown>>(
           detached: true,
           shell: false,
         });
+        const reportFailure = (): void => appendEventLog({
+          timestamp: new Date().toISOString(), status: 'failed', subscriber: sub.id,
+          eventId: event.id, contract: event.contract, type: event.type,
+        }, env);
+        child.once('error', reportFailure);
+        child.stdin?.once('error', reportFailure);
         child.stdin?.end(payload);
         child.unref();
         dispatched.push({ id: sub.id, ok: true, pid: child.pid });

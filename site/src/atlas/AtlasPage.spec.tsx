@@ -24,7 +24,7 @@ describe('Core catalog', () => {
   it('keeps public entries local and every artifact and operation independently addressable', () => {
     expect(artifacts).toHaveLength(49);
     expect(contracts).toHaveLength(11);
-    expect(operationCount).toBe(41);
+    expect(operationCount).toBe(44);
     const links = new Set(searchEntries.map((e) => e.href));
     expect(links.size).toBe(artifacts.length + operationCount);
     for (const item of artifacts) {
@@ -55,6 +55,14 @@ describe('Core catalog', () => {
     expect(resolveEntry('/registry/%xx')).toBeUndefined();
     expect(resolveEntry('/registry/providers')).toBeUndefined();
     expect(resolveEntry('/registry/voice-profile@0.1/missing')).toBeUndefined();
+  });
+
+  it('labels each conversation operation as optional on messaging 1.2.0', () => {
+    for (const id of ['ask', 'reply', 'outstanding']) {
+      const entry = resolveEntry('/registry/agent-messaging@1/' + id);
+      expect(entry?.item).toMatchObject({ version: '1.2.0', id: 'agent-messaging@1' });
+      expect(entry?.operation).toMatchObject({ id, feature: 'conversations', required: false });
+    }
   });
 
   it('uses schema-valid parameters in every versioned example', () => {

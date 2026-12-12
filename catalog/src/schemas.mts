@@ -59,6 +59,7 @@ export const SCHEMAS: Record<string, JsonSchemaEntry> = {
         properties: {
           protocol: { enum: ['unix', 'pipe', 'http', 'https', 'mcp-bridge'] },
           socketPath: { type: 'string' },
+          sessionBound: { type: 'boolean', description: 'Require a session-scoped Unix socket and HMAC proof.' },
           pipeName: { type: 'string' },
           endpoint: { type: 'string' },
           tokenFile: { type: 'string' },
@@ -69,7 +70,7 @@ export const SCHEMAS: Record<string, JsonSchemaEntry> = {
           timeoutMs: { type: 'integer', minimum: 100 },
         },
       },
-      transports: { type: 'object' },
+      transports: { type: 'object', properties: { ipc: { $ref: '#/properties/ipc' } } },
       opRouting: { type: 'object' },
       health: { type: 'object' },
       metadata: { type: 'object' },
@@ -191,7 +192,10 @@ export const SCHEMAS: Record<string, JsonSchemaEntry> = {
           contractVersion: { type: 'string', pattern: SEMVER_PATTERN },
           op: { type: 'string' },
           params: { type: 'object' },
-          context: { type: 'object' },
+          context: {
+            type: 'object',
+            properties: { sessionBinding: { type: 'string', pattern: '^[0-9a-f]{64}$' } },
+          },
         },
       },
       response: {
@@ -214,6 +218,7 @@ export const SCHEMAS: Record<string, JsonSchemaEntry> = {
                   'UNSUPPORTED_OP',
                   'TIMEOUT',
                   'UNAVAILABLE',
+                  'SESSION_MISMATCH',
                   'PERMISSION_DENIED',
                   'SCHEMA_MISMATCH',
                   'INTERNAL',

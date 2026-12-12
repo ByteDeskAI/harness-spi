@@ -297,6 +297,15 @@ function invokeCliOneShot(
   });
 }
 
+// Once the CLI worker has accepted an invocation, the MCP layer cannot know
+// whether a provider mutated state. Leave any retry to the caller.
+function recoverCliRequest(argv: string[], opts: Required<CliInvokeOptions>): Promise<CliInvokeResult> {
+  if ((argv[0] === 'invoke' || argv[0] === 'compare') && argv[1] === 'agent-messaging@1') {
+    return Promise.resolve({ ok: false, error: 'Messaging worker exited with unknown outcome. Verify delivery before retrying.' });
+  }
+  return invokeCliOneShot(argv, opts);
+}
+
 class WarmCliWorker {
   readonly child: ChildProcessWithoutNullStreams;
   readonly baseEnv: NodeJS.ProcessEnv;
@@ -399,7 +408,7 @@ class WarmCliWorker {
           clearTimeout(entry.timer);
         }
         this.handleUnexpectedExit();
-        void invokeCliOneShot(argv, opts).then(resolve);
+        void recoverCliRequest(argv, opts).then(resolve);
       }
     });
   }
@@ -431,7 +440,7 @@ class WarmCliWorker {
     this.pending.clear();
     for (const entry of remaining) {
       clearTimeout(entry.timer);
-      void invokeCliOneShot(entry.argv, entry.opts).then(entry.resolve);
+      void recoverCliRequest(entry.argv, entry.opts).then(entry.resolve);
     }
   }
 
@@ -475,7 +484,7 @@ class WarmCliWorker {
     this.pending.clear();
     for (const entry of remaining) {
       clearTimeout(entry.timer);
-      void invokeCliOneShot(entry.argv, entry.opts).then(entry.resolve);
+      void recoverCliRequest(entry.argv, entry.opts).then(entry.resolve);
     }
   }
 

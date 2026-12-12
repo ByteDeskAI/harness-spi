@@ -6,8 +6,8 @@ status: stable
 tags: [reference, typescript, sdk, developer, middleware, provider, generics]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-12T15:00:00Z"
-stale_after: "2027-06-12T00:00:00Z"
+  at: "2026-12-12T17:38:00Z"
+stale_after: "2027-06-12T17:38:00Z"
 ---
 
 The examples use Node.js 22.18 or later and `.mts` files in the source checkout root. The runtime and client use the standard library. See [the quickstart](../getting-started/quickstart.md) for local registrations and the [consumer walkthrough](../workflows/consumer.md) for a first typed call.
@@ -19,6 +19,7 @@ The examples use Node.js 22.18 or later and `.mts` files in the source checkout 
 | `lib/client.mts` | `HarnessSpiClient<TRegistry>`, its builder and re-exported runtime classes |
 | `lib/types.mts` | `SpiContractDef`, `SpiOperationDef`, `SpiContractRegistry`, invocation outcomes and wire types |
 | `lib/generated-contracts.mts` | Generated built-in contract, operation, model and event types |
+| `lib/messaging.mts` | [Session messaging](#session-messaging) through `MessagingPort`, also exported from `lib/client.mts` |
 | `lib/ports.mts` | `SingletonPort`, `CollectionPort` and `PipelinePort` over a `SpiContractInvoker` |
 | `lib/provider-base.mts` | `defineProvider`, operation handlers, provider classes and structured errors |
 | `lib/container.mts` | `SpiContainer`, resolution, descriptor registration, bindings and cache controls |
@@ -74,7 +75,69 @@ Use the cardinality declared by the contract. Each port exposes `explain()` and 
 | `collection` | `CollectionInvocationResult<TResult>` | Combine `results` and handle `errors`, missing contributors and `disabled` |
 | `pipeline` | `PipelineInvocationResult<TResult>` | Inspect `stages`, `verdict`, `payload` or `handled` according to the strategy |
 
-A singleton defaults to `fail-open`. A pipeline defaults to `fail-closed`. Both accept `fallback` or `withFallback(fn)`. A singleton fallback receives the operation, parameters and failure information. The pipeline fallback covers an empty selection. See [resolution semantics](../getting-started/resolution.md) and [runnable recipes](../workflows/cookbook.md).
+A singleton defaults to `fail-open`. A pipeline defaults to `fail-closed`. Both accept `fallback` or `withFallback(fn)`. A singleton fallback receives the operation, parameters and failure information. A failed messaging write stops without invoking a second implementation. The pipeline fallback covers an empty selection. See [resolution semantics](../getting-started/resolution.md) and [runnable recipes](../workflows/cookbook.md).
+
+## Session messaging
+
+`MessagingPort` requires [messaging contract](contracts-and-registry.md#messaging-contract-revisions) `^1.2.0` with `status`, `send`, `inbox`, `ack`, `conversations`, `cursor` and `dispositions`. It fails if those capabilities are missing. Run the next example only in a test session with an authorized recipient. It sends a real message. For older providers use `spi.singleton('agent-messaging@1', { requiredFeatures: ['status', 'send'] })` and check features before using optional operations.
+
+```ts
+import { randomUUID } from 'node:crypto';
+import { HarnessSpiClient, MessagingPort } from './lib/client.mts';
+
+const client = new HarnessSpiClient();
+const messages = new MessagingPort(client.container);
+const question = await messages.ask({
+  to: 'reviewer',
+  body: 'Which version should I target?',
+  submissionId: randomUUID(),
+  correlationId: randomUUID(),
+  conversationId: randomUUID(),
+});
+if (!question.ok || !question.result?.delivered) throw new Error('Check the delivery outcome');
+const pending = await messages.outstanding();
+```
+
+A receiver can answer with `messages.reply({ replyTo: parentId, body: 'Use version 1.2.' })`. Use `messages.ack({ messageId: parentId, status: 'deferred' })` to postpone handling. Read the pending inbox again without a cursor to revisit deferred messages.
+
+### Notifications and recovery
+
+Feed newline-delimited CloudEvents from a trusted local provider to the receiving harness. Each event must have `specversion: "1.0"`, `contract: "agent-messaging@1"`, `type: "message.received"`, `source`, `id` and `data` containing `id`, `from` and optionally `room`. The event is a hint. The receiver always retrieves authorized message content from the active session.
+
+Use one `InboxReader` per session. The host supplies a saved cursor and a page handler. On a successful callback the reader advances to the next page. Concurrent notifications share one read. A notification during a read schedules another pass. The reader never acknowledges messages or starts a worker.
+
+```ts
+import { HarnessSpiClient, InboxReader, MessagingPort } from './lib/client.mts';
+
+const client = new HarnessSpiClient();
+const session = new AbortController();
+const reader = new InboxReader(new MessagingPort(client.container), {
+  signal: session.signal,
+  limit: 20,
+  async accept({ messages, nextCursor }) {
+    for (const message of messages) console.log(message.id);
+    // Save nextCursor here after accepting every message in this page.
+  },
+});
+
+await reader.resume(); // Reconcile on startup, even without a notification.
+```
+
+Pass each parsed hint to `reader.onMessageReceived(event)`. Handle malformed hints and read errors in the host. Call `reader.resume()` after reconnecting and periodically to recover missed notifications. Provide the last saved `cursor` when creating a replacement reader. Use a separate checkpoint per session and deduplicate by message ID if the process could exit between accepting a message and saving its cursor. A failed read or callback keeps the previous checkpoint. Abort the signal when closing the session. A callback that already started owns its completion.
+
+For single reads use `MessagingPort.onMessageReceived` directly. Its `notify` method forwards only message identifiers, sender and optional room to local subscribers. Where supported, the receiving harness can refresh context with `client.collection('context-provider@1').invoke('collect', { maxTokens: 256 })`. The harness decides when to wake an agent.
+
+### Session-bound Unix transport
+
+A trusted launcher generates 32 random bytes per session and supplies the lowercase hex string as `HARNESS_SPI_SESSION_BINDING` to the client and the matching session server. Never store it in a descriptor. Exec providers and local event subscribers do not inherit the key. Use an owner-only socket directory. Configure `ipc.sessionBound: true` for a direct Unix descriptor or `transports.ipc.sessionBound: true` for hybrid routing. Both use the unsuffixed base `socketPath`.
+
+The runtime appends a dot and the first 16 hex characters of SHA-256 over the UTF-8 key string to that path. The request carries `context.traceId` with Unix milliseconds, an underscore and 16 random bytes in hex. `context.sessionBinding` is HMAC-SHA256 in lowercase hex using that UTF-8 key. Its input joins the contract, operation, trace ID and compact JSON params with newlines and no trailing newline. For the proof only, normalize the JSON encoding of HTML punctuation and Unicode line and paragraph separators to match Go’s HTML escaping. The TypeScript provider validates freshness within 60 seconds and rejects reused nonces before dispatch.
+
+An unbound messaging Unix socket is ineligible. Hybrid clients can select exec before a write or after a verified pre-dispatch session mismatch. A lost response after dispatch stops automatic replay, including in warm workers. Check the outcome before retrying. Pass an identical submission and stable key if a retry is necessary.
+
+### Live exchange verification
+
+`verifyMessagingExchange` from `harness-spi/tck` is an explicit, side-effecting test. Supply two distinct, registered sandbox sessions with empty inboxes. For example, `await verifyMessagingExchange({ sender, recipient, to: 'reviewer' })` takes two `MessagingPort` instances and the recipient principal. It sends a real question, repeats the submission, checks the inbox checkpoint and deferral, replies, and verifies correlation, completed acknowledgments and outstanding requests. Ordinary descriptor verification does not perform this exchange.
 
 ## Choose a pipeline strategy
 

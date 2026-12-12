@@ -2,6 +2,7 @@
 // Subclass ExecProviderBase<T>, StaticProviderBase<T>, or HybridProviderBase<T> — or call
 // `defineProvider<T>({ ... })` — to author compile-time type-checked, TCK-compliant Harness SPI providers.
 import fs from 'node:fs';
+import { SessionBinding, requiresBoundSocket } from './invocation-policy.mts';
 import net from 'node:net';
 import path from 'node:path';
 import readline from 'node:readline';
@@ -62,6 +63,8 @@ export interface ServeUnixSocketOptions {
 }
 
 export interface RunningUnixProviderServer {
+  /** Register the base path. The caller derives the session-specific endpoint. */
+  readonly baseSocketPath?: string;
   readonly socketPath: string;
   readonly providerId: string;
   close(): Promise<void>;
@@ -298,7 +301,10 @@ export abstract class SpiProviderBase<TContract extends SpiContractDef> {
     overrides: Partial<ProviderDescriptor> = {},
   ): ProviderDescriptor {
     const base = this.buildDescriptor();
-    const ipc: IpcTransportConfig = { protocol: 'unix', socketPath };
+    const ipc: IpcTransportConfig = {
+      protocol: 'unix', socketPath,
+      ...(requiresBoundSocket(this.contract, { protocol: 'unix' }) ? { sessionBound: true } : {}),
+    };
     const featuresList = base.features ?? this.features;
     const common: ProviderDescriptor = {
       spiVersion: base.spiVersion ?? SPI_VERSION,
@@ -413,9 +419,15 @@ export abstract class SpiProviderBase<TContract extends SpiContractDef> {
     opts?: ServeUnixSocketOptions,
   ): Promise<RunningUnixProviderServer> {
     const env = opts?.env ?? process.env;
-    const resolvedSocketPath = socketPath
+    const baseSocketPath = socketPath
       ? path.resolve(expandTilde(socketPath, env))
       : path.join(spiRunDir(env), `${this.id}.sock`);
+    const required = requiresBoundSocket(this.contract, { protocol: 'unix' });
+    const binding = required ? SessionBinding.from(env) : null;
+    if (required && !binding) {
+      throw new Error('Messaging Unix IPC requires HARNESS_SPI_SESSION_BINDING. Use exec when unbound.');
+    }
+    const resolvedSocketPath = binding?.socketPath(baseSocketPath) ?? baseSocketPath;
     ensurePrivateDir(path.dirname(resolvedSocketPath));
     try {
       fs.unlinkSync(resolvedSocketPath);
@@ -447,7 +459,10 @@ export abstract class SpiProviderBase<TContract extends SpiContractDef> {
             let resp: WireResponseEnvelope;
             try {
               const req = JSON.parse(trimmed) as WireRequestEnvelope;
-              resp = await this.handleEnvelope(req);
+              const failure = binding?.verify(req, this.contract);
+              resp = failure
+                ? { spi: SPI_VERSION, id: req.id, ok: false, provider: this.id, error: failure }
+                : await this.handleEnvelope(req);
             } catch (err) {
               resp = {
                 spi: SPI_VERSION,
@@ -499,6 +514,7 @@ export abstract class SpiProviderBase<TContract extends SpiContractDef> {
           fs.chmodSync(resolvedSocketPath, 0o600);
         }
         resolve({
+          baseSocketPath,
           socketPath: resolvedSocketPath,
           providerId: this.id,
           close: closeServer,
@@ -550,7 +566,7 @@ export abstract class SpiProviderBase<TContract extends SpiContractDef> {
       if (effectiveArgv.includes('--register')) {
         const baseDesc = this.buildDescriptor();
         const execFallback = baseDesc.exec ?? baseDesc.transports?.exec;
-        const hybridDesc = this.buildHybridUnixDescriptor(srv.socketPath, execFallback);
+        const hybridDesc = this.buildHybridUnixDescriptor(srv.baseSocketPath ?? srv.socketPath, execFallback);
         registration = registerProvider(hybridDesc, { env });
       }
       opts?.onListening?.(srv);

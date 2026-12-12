@@ -2,6 +2,7 @@
 // Supports pluggable SpiTransport subclasses, SpiPipelineStrategy subclasses, SpiInvocationMiddleware,
 // 6-tier DI precedence, Option C SemVer contractRange filtering, and full explain() traces.
 import crypto from 'node:crypto';
+import { containsBinding, isMessagingWrite, requiresBoundSocket } from './invocation-policy.mts';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -445,7 +446,16 @@ export function checkDescriptorHealth(
   env: NodeJS.ProcessEnv = process.env,
   transports: TransportRegistry = DEFAULT_TRANSPORT_REGISTRY,
 ): HealthCheckResult {
-  if (
+  const socket = descriptor.transport === 'ipc' ? descriptor.ipc : descriptor.transports?.ipc;
+  const unbound = socket && requiresBoundSocket(descriptor.contract, socket) && socket.sessionBound !== true;
+  if (unbound && descriptor.transport === 'ipc') {
+    return { ok: false, status: 'invalid', reason: 'session binding required' };
+  }
+  // Let the IPC driver check the derived session path. A missing daemon must
+  // not disqualify the exec route of a hybrid descriptor.
+  const driverChecksSocket = descriptor.health?.mode === 'socket-exists'
+    && (socket?.sessionBound || unbound) && socket.socketPath === descriptor.health.path;
+  if (!driverChecksSocket &&
     (descriptor.health?.mode === 'file-exists' || descriptor.health?.mode === 'socket-exists') &&
     descriptor.health.path
   ) {
@@ -471,7 +481,9 @@ export function checkDescriptorHealth(
       foundAnyConfig = true;
       if (driver) {
         checkedDrivers += 1;
-        const res = driver.checkHealth(cfg, env);
+        const res: HealthCheckResult = kind === 'ipc' && unbound
+          ? { ok: false, status: 'invalid', reason: 'session binding required' }
+          : driver.checkHealth(cfg, env);
         if (res.ok) {
           healthyKinds.push(kind);
         } else {
@@ -582,6 +594,7 @@ export function registerProvider(
   }
   assertValidContractId(descriptor.contract);
   assertValidProviderId(descriptor.id);
+  if (containsBinding(descriptor, env)) throw new Error('Session bindings cannot be saved in provider descriptors');
   const validTransports = allowedTransports ?? ['static', 'state', 'exec', 'ipc', 'hybrid'];
   if (!validTransports.includes(descriptor.transport) && !descriptor.transports?.[descriptor.transport] && !(descriptor as unknown as Record<string, unknown>)[descriptor.transport]) {
     throw new Error(`Invalid provider transport "${descriptor.transport}" (valid: ${validTransports.join(', ')})`);
@@ -878,7 +891,12 @@ export class SpiContainer<TRegistry extends ContractRegistryMap<TRegistry> = Spi
         return out;
       }
       lastErr = out.error || lastErr;
-      if (lastErr.code === 'INVALID_PARAMS') break;
+      // Once a write has been handed to a transport, a lost response must not
+      // turn into a second submission through another path or local fallback.
+      if (isMessagingWrite(descriptor.contract, op) && !out.notDispatched) {
+        return { ...out, error: { ...lastErr, retryable: false } };
+      }
+      if (lastErr.code === 'INVALID_PARAMS' || lastErr.code === 'PERMISSION_DENIED') break;
     }
     return { ok: false, error: lastErr };
   }
@@ -937,6 +955,14 @@ export class SpiContainer<TRegistry extends ContractRegistryMap<TRegistry> = Spi
             detail: `provider ${ver} does not satisfy ${rangeRes.failedRange} (${rangeRes.source})`,
             contractVersion: ver,
             transport: 'injected',
+          });
+          continue;
+        }
+        const missing = requiredFeatures.filter(feature => !p.features?.includes(feature));
+        if (contractId === 'agent-messaging@1' && missing.length > 0) {
+          trace.push({
+            id, status: 'skipped', tier: 'injected', reason: 'missing-feature',
+            detail: missing.join(', '), contractVersion: ver, transport: 'injected',
           });
           continue;
         }
@@ -1212,7 +1238,7 @@ export class SpiContainer<TRegistry extends ContractRegistryMap<TRegistry> = Spi
           meta: res.meta || {},
         };
       }
-      if (failMode === 'fail-closed' || !fallback) {
+      if (failMode === 'fail-closed' || !fallback || isMessagingWrite(contractId, op)) {
         return { ok: false, provider: winner.id, tier: plan.tier, error: res.error };
       }
       const fb = await fallback(op, params, { reason: 'provider-error', error: res.error, failedProvider: winner.id });

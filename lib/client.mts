@@ -102,6 +102,8 @@ import {
   type DescriptorValidationSubject,
 } from './validators.mts';
 
+export { InboxReader, MessagingPort, type InboxPage, type InboxReaderOptions } from './messaging.mts';
+
 export {
   // Flagship & Core Runtime
   SpiContainer,

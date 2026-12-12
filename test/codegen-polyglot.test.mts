@@ -66,7 +66,7 @@ test('Portable kernel-tck.json builds into catalog, serves over HTTP, and passes
   }
 });
 
-test('Polyglot Python 3.11+ & Go 1.22+ codegen for policy-guard@1, voice-profile@0.1, dlp-sanitizer@0.1, agent-invocation@0.1: native unittest + go test + SpiTckRunner verify', async () => {
+test('Polyglot Python 3.11+ & Go 1.22+ codegen for policy-guard@1, voice-profile@0.1, dlp-sanitizer@0.1, agent-invocation@0.1, agent-messaging@1: native unittest + go test + SpiTckRunner verify', async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hspi-poly-gen-'));
   const catalogDir = path.join(tmp, 'catalog');
   const spiHome = path.join(tmp, 'spi-home');
@@ -76,7 +76,7 @@ test('Polyglot Python 3.11+ & Go 1.22+ codegen for policy-guard@1, voice-profile
 
   try {
     const engine = createCodegenEngine();
-    const targetContracts = ['policy-guard@1', 'voice-profile@0.1', 'dlp-sanitizer@0.1', 'agent-invocation@0.1'];
+    const targetContracts = ['policy-guard@1', 'voice-profile@0.1', 'dlp-sanitizer@0.1', 'agent-invocation@0.1', 'agent-messaging@1'];
 
     for (const cid of targetContracts) {
       const contract = CONTRACTS.find((c) => c.id === cid)!;
