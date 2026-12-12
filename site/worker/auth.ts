@@ -79,6 +79,11 @@ interface JwtHeader {
 }
 
 interface GitHubOidcClaims {
+  repository_id?: string;
+  workflow_ref?: string;
+  job_workflow_ref?: string;
+  ref?: string;
+  event_name?: string;
   iss?: string;
   aud?: string | string[];
   exp?: number;
@@ -322,12 +327,15 @@ async function verifyGitHubToken(
   return { ok: true, handle: login };
 }
 
+type OidcResult = { readonly ok: true; readonly handle: string; readonly claims: GitHubOidcClaims }
+  | { readonly ok: false; readonly error: string; readonly status: number };
+
 async function verifyGitHubOidcJwt(
   oidcToken: string,
   requestedHandle: string,
   env: WorkerEnv,
   requestOrigin: string,
-): Promise<{ readonly ok: true; readonly handle: string } | { readonly ok: false; readonly error: string; readonly status: number }> {
+): Promise<OidcResult> {
   const parts = oidcToken.split('.');
   if (parts.length !== 3) {
     return { ok: false, error: 'Malformed OIDC JWT', status: 400 };
@@ -396,7 +404,7 @@ async function verifyGitHubOidcJwt(
     };
   }
 
-  return { ok: true, handle: owner };
+  return { ok: true, handle: owner, claims };
 }
 
 function normalizeScopes(rawScopes: unknown, fallback: readonly string[]): string[] {
@@ -897,4 +905,29 @@ export async function handleAuthRoute(request: Request, env: WorkerEnv, url: URL
   }
 
   return null;
+}
+
+/** Only the configured protected main workflow can submit reviewed community artifacts. */
+export function reviewedWorkflow(claims: GitHubOidcClaims, env: WorkerEnv): boolean {
+  const repo = env.CONTRIBUTION_REPOSITORY;
+  const workflow = repo + '/.github/workflows/publish.yml@refs/heads/main';
+  return Boolean(repo && env.CONTRIBUTION_REPOSITORY_ID && env.REGISTRY_BASE_URL &&
+    claims.aud === env.REGISTRY_BASE_URL + '/community' &&
+    claims.repository_id === env.CONTRIBUTION_REPOSITORY_ID && claims.repository === repo &&
+    claims.ref === 'refs/heads/main' && claims.workflow_ref === workflow &&
+    (!claims.job_workflow_ref || claims.job_workflow_ref === workflow) &&
+    (claims.event_name === 'push' || claims.event_name === 'workflow_dispatch'));
+}
+
+export async function contributionPublisher(request: Request, env: WorkerEnv): Promise<AuthResult> {
+  const prefix = env.CONTRIBUTION_NAMESPACE;
+  const token = request.headers.get('X-Registry-Workflow');
+  if (token === null) return authenticatePublisher(request, env);
+  const denied: AuthResult = { ok: false, error: 'Unrecognized registry contribution workflow' };
+  if (!prefix || !/^@[a-z0-9-]+\/[a-z][a-z0-9-]*-$/.test(prefix) || !env.REGISTRY_BASE_URL ||
+      new URL(request.url).origin !== env.REGISTRY_BASE_URL) return denied;
+  const result = await verifyGitHubOidcJwt(token, '', env, env.REGISTRY_BASE_URL + '/community');
+  if (!result.ok || !reviewedWorkflow(result.claims, env)) return denied;
+  return { ok: true, handle: 'reviewed:community', publisherId: null, isAdmin: false, tokenId: null,
+    trust: 'community', allowedPrefixes: [prefix], scopes: ['publish'] };
 }

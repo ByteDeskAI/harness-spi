@@ -6,7 +6,7 @@ status: stable
 tags: [reference, http, registry, api, discovery, search, integrity, publishing]
 generated:
   by: "process:harness-spi-reference"
-  at: "2026-12-12T12:00:00Z"
+  at: "2026-12-12T22:18:00Z"
 stale_after: "2027-06-12T00:00:00Z"
 ---
 
@@ -196,3 +196,26 @@ Inspect the HTTP status, then parse the error object when available. A handler m
 | 500, 502, 503 | Inspect service health, upstream availability and catalog build status. |
 
 The bundled Node server serves catalog files, lexical search, bundles and directory reads. Its optional writable mode supports publishing, deprecation, yanking and attestation. The Worker's identity, federation, archive and administrative routes require a matching deployment. Keep development writes on an explicitly configured disposable registry.
+
+## Contribution discovery
+
+Add this optional member to `registry.json` before building a static registry. The builder includes it in `/.well-known/harness-spi.json` and sets `capabilities.contributions` to true.
+
+```json
+{
+  "contributions": {
+    "protocolVersion": "1.0",
+    "namespace": "@example/community-",
+    "acceptedArtifacts": ["contract", "tck"],
+    "methods": [{
+      "type": "git-pull-request",
+      "repository": "https://github.com/example/contracts",
+      "branch": "main"
+    }]
+  }
+}
+```
+
+The namespace is a literal contract ID prefix. A proposal adds the pair `contract.json` and `tck.json` under `contracts/<id>/<version>/`, replacing the slash in the ID with two underscores. Method discovery conveys no write permission. Verify the destination separately and review the exact files before submission. Missing or unsupported policy leaves existing read operations available. Static hosts supply their own [review and publication process](../workflows/authoring-and-publishing.md#reviewed-contributions).
+
+On the hosted registry, the configured main workflow can POST to `/api/v0.1/publish?check=workflow` with a GitHub OIDC token in `X-Registry-Workflow` to verify its audience and identity without writing data. A successful response includes the allowed namespace and trust level. Only the regular publish route accepts the reviewed pair.

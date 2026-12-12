@@ -6,7 +6,7 @@ status: stable
 tags: [contract, authoring, publish, federation, lifecycle, semver]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-12T15:00:00Z"
+  at: "2026-12-12T22:18:00Z"
 stale_after: "2027-06-12T00:00:00Z"
 ---
 
@@ -86,3 +86,9 @@ The first successful publication returns status **201** with an immutable revisi
 A domain can host its definitions directly. Build and validate a catalog using [the operations guide](operations.md), serve it over HTTPS and review `/.well-known/harness-spi.json`. Use `federate register <well-known-URL> --registry <origin>` only when the domain and its metadata are intended to be shared. Check the index after `federate sync`. For a private deployment, configure a scoped catalog locally and omit federation.
 
 See [the registry reference](../reference/contracts-and-registry.md), [HTTP routes and permissions](../reference/http-api.md) and [security checklist](security.md) for verification and trust decisions.
+
+## Reviewed contributions
+
+Check [contribution discovery](../reference/http-api.md#contribution-discovery) first. For the hosted registry, propose a contract such as `@helms-ai/community-example@1` and its TCK via a pull request to [the community repository](https://github.com/Helms-AI/harness-spi-community). Use a new version directory for every change. Do not include credentials, implementation code or private examples.
+
+After review and merge, the main workflow authenticates with a short-lived GitHub identity scoped to the registry's community audience. The registry checks the repository ID, branch, workflow and event. It applies its normal lint, compatibility and immutability checks. Accepted versions retain community trust. Ordinary publisher tokens cannot write under this prefix.

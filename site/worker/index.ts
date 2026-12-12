@@ -7,7 +7,8 @@
 //   - Hardened Federated Domain Index (/api/v0.1/federate* + Cron)
 //   - OKF 0.2 documentation, /llms*.txt and the core registry via Workers Static Assets
 
-import { authenticatePublisher, checkRateLimit, handleAuthRoute } from './auth';
+import { contributionPolicy } from '../../lib/contributions.mts';
+import { contributionPublisher, authenticatePublisher, checkRateLimit, handleAuthRoute } from './auth';
 import {
   handleFederationRoute,
   syncFederatedDomain,
@@ -616,6 +617,11 @@ async function handleApiRoute(request: Request, env: WorkerEnv, url: URL): Promi
     const jwks = getSigningPublicJwks(env);
     return jsonResponse(request, {
       spiVersion: SPI_VERSION,
+      ...(env.CONTRIBUTION_REPOSITORY ? { contributions: contributionPolicy({
+        protocolVersion: '1.0', namespace: env.CONTRIBUTION_NAMESPACE,
+        methods: [{ type: 'git-pull-request', repository: 'https://github.com/' + env.CONTRIBUTION_REPOSITORY, branch: 'main' }],
+        acceptedArtifacts: ['contract', 'tck'],
+      }) } : {}),
       registryId: env.REGISTRY_ID || 'open-harness-spi',
       name: env.REGISTRY_NAME || 'Harness SPI Official Framework Catalog',
       catalogVersion: CATALOG_VERSION,
@@ -659,6 +665,7 @@ async function handleApiRoute(request: Request, env: WorkerEnv, url: URL): Promi
         serverSearch: ['lexical-bm25-fts5', 'semantic-vectorize', 'hybrid-rrf', 'faceted'],
         offlineSearchIndex: true,
         bundleHydration: true,
+        ...(env.CONTRIBUTION_REPOSITORY ? { contributions: true } : {}),
         communityPublishing: true,
         oidcPublishing: true,
         domainChallengeVerification: true,
@@ -1095,10 +1102,15 @@ async function handleApiRoute(request: Request, env: WorkerEnv, url: URL): Promi
 
   // 13. POST /api/v0.1/publish (Hybrid Community / Org / Core Contract Publishing with Lint, Deep Breaking Check, Rate Limit & Stable Latest Protection)
   if (pathname === '/api/v0.1/publish' && request.method === 'POST') {
-    const auth = await authenticatePublisher(request, env);
+    const auth = await contributionPublisher(request, env);
     if (!auth.ok) return jsonResponse(request, { ok: false, error: auth.error }, 401);
     if (!auth.isAdmin && !auth.scopes.includes('*') && !auth.scopes.includes('publish')) {
       return jsonResponse(request, { ok: false, error: 'Token lacks "publish" scope' }, 403);
+    }
+
+    if (url.searchParams.get('check') === 'workflow') {
+      if (!request.headers.has('X-Registry-Workflow')) return jsonResponse(request, { ok: false }, 403);
+      return jsonResponse(request, { ok: true, namespace: env.CONTRIBUTION_NAMESPACE, trust: auth.trust });
     }
 
     const rl = await checkRateLimit(env, `publish:${auth.handle}`, 30, 3600);
@@ -1122,6 +1134,10 @@ async function handleApiRoute(request: Request, env: WorkerEnv, url: URL): Promi
     const tck = body.tck || null;
     if (!contract || typeof contract.id !== 'string' || !CONTRACT_ID_RE.test(contract.id)) {
       return jsonResponse(request, { ok: false, error: 'Invalid or missing contract.id' }, 400);
+    }
+    if (env.CONTRIBUTION_NAMESPACE && contract.id.startsWith(env.CONTRIBUTION_NAMESPACE) &&
+        (!request.headers.has('X-Registry-Workflow') || auth.handle !== 'reviewed:community' || !tck || auth.trust !== 'community')) {
+      return jsonResponse(request, { ok: false, error: 'This namespace requires a reviewed contract and TCK' }, 403);
     }
     const sv = parseSemver(String(contract.version || ''));
     if (!sv) return jsonResponse(request, { ok: false, error: 'Invalid SemVer contract.version' }, 400);

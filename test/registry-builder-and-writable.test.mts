@@ -527,3 +527,24 @@ test('WritableFsCatalogStore + server/handler.mts + startCatalogServer writable 
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('static registries explicitly opt into contribution discovery and reject unsafe destinations', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'spi-policy-'));
+  try {
+    const dir = path.join(root, 'source');
+    const outDir = path.join(root, 'output');
+    initRegistryScaffold({ dir, domain: 'example.org' });
+    const config = path.join(dir, 'registry.json');
+    const policy = { protocolVersion: '1.0', namespace: '@example/community-', acceptedArtifacts: ['contract', 'tck'],
+      methods: [{ type: 'git-pull-request', repository: 'https://github.com/example/contracts', branch: 'main' }] };
+    const write = (): void => fs.writeFileSync(config, JSON.stringify({ domain: 'example.org', contributions: policy }));
+    write();
+    const result = buildStaticRegistry({ dir, outDir });
+    assert.equal(result.ok, true, result.errors.join(', '));
+    const discovery = fs.readFileSync(path.join(outDir, '.well-known/harness-spi.json'), 'utf8');
+    assert.deepEqual(JSON.parse(discovery).contributions, policy);
+    policy.methods[0]!.repository = 'https://example:password@github.com/example/contracts';
+    write();
+    assert.throws(() => buildStaticRegistry({ dir, outDir }), /Invalid contribution destination/);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
