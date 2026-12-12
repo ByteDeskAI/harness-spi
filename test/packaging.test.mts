@@ -28,6 +28,12 @@ test('the vendored plugin starts its CLI and messaging client without the checko
     return manifest.version;
   });
   assert.equal(new Set(releases).size, 1);
+  // Marketplace packaging may rewrite a public npm package's version while
+  // preserving the version shipped in the plugin manifests.
+  const packageFile = path.join(cwd, 'package.json');
+  const pkg: unknown = JSON.parse(fs.readFileSync(packageFile, 'utf8'));
+  assert.ok(pkg && typeof pkg === 'object' && 'version' in pkg);
+  fs.writeFileSync(packageFile, JSON.stringify({ ...pkg, version: '0.0.0' }));
   const request = [{ jsonrpc: '2.0', id: 1, method: 'initialize', params: {protocolVersion:'2025-11-25'} },
     { jsonrpc: '2.0', id: 2, method: 'tools/list' }].map(entry => JSON.stringify(entry)).join('\n');
   const replies = execFileSync(process.execPath, ['scripts/harness-spi.mts', 'mcp'], {
@@ -35,7 +41,7 @@ test('the vendored plugin starts its CLI and messaging client without the checko
   });
   assert.match(replies, /"name":"spi_contract_get"/);
   assert.match(replies, /"name":"spi_tck_verify"/);
-  assert.ok(replies.includes('"version":"' + releases[0] + '"'));
+  assert.ok(replies.includes('"serverInfo":' + JSON.stringify({ name: 'harness-spi', version: releases[0] })));
   // Resolve the public package export from the copied package. The injected
   // transport keeps the smoke test offline and independent of local providers.
   const output = run('--input-type=module', '--eval', `

@@ -7,12 +7,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import plugin from '../plugin.json' with { type: 'json' };
 
 const PLUGIN_ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const CLI_ENTRY = path.join(PLUGIN_ROOT, 'scripts', 'harness-spi.mts');
 const CLI_CORE_ENTRY = path.join(PLUGIN_ROOT, 'lib', 'cli-core.mts');
 const WORKER_IDLE_TIMEOUT_MS = 15_000;
-const PKG = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, 'package.json'), 'utf8')) as { version: string };
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'] as const;
 
 export const STUDIO_RESOURCE_URI = 'ui://harness-spi/studio.html';
@@ -1948,7 +1948,7 @@ export async function handleRpc(
     return ok({
       protocolVersion: version,
       capabilities: { tools: {}, resources: {} },
-      serverInfo: { name: 'harness-spi', version: PKG.version },
+      serverInfo: { name: plugin.name, version: plugin.version },
     });
   }
 

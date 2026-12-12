@@ -2,6 +2,7 @@
 
 ## 2026-12-12
 
+- [Version 0.10.0](reference/typescript-sdk.md#bind-related-singleton-calls) adds optional provider binding for related singleton calls and dedicated ports. The [packaged MCP server](reference/site-maintenance.md#check-the-marketplace-boundary) reports the release version from the plugin manifest.
 - Scoped [Dependabot registry access](reference/site-maintenance.md) to npm directories configured for GitHub Packages.
 - Updated [site dependency sync](reference/site-maintenance.md) and its workflow generator to request a repository-scoped token from Helms AI Site Sync.
 - Updated [package setup](reference/site-maintenance.md) to use the `@helms-ai` scope on GitHub Packages. Other dependencies continue to install from npm. Website provisioning now uses `Helms-AI/plugin-deploy-vault`.

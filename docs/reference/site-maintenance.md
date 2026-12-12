@@ -6,8 +6,8 @@ status: stable
 tags: [website, deployment, template, okf, testing]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-12T21:03:03Z"
-stale_after: "2027-06-12T21:03:03Z"
+  at: "2026-12-12T21:39:18Z"
+stale_after: "2027-06-12T21:39:18Z"
 ---
 
 ## Build locally
@@ -93,4 +93,6 @@ The static pages show the core catalog for the site build. The [HTTP service](ht
 
 ## Check the marketplace boundary
 
-The shared vendoring workflow uses `vendor.json` to copy files on plugin version changes. Website code and reference generators belong in `site/`, outside that list. A successful website deployment does not validate the published plugin. Run `node --test test/packaging.test.mts` in the source checkout. This test copies only the selected files into a temporary directory, checks the manifest versions, lists MCP tools over standard I/O, runs the packaged CLI with `--help` and uses the public messaging client to send a question to an in-memory test provider. Check [startup troubleshooting](../workflows/troubleshooting.md) if the source checkout works but the staged copy fails.
+The shared vendoring workflow uses `vendor.json` to copy files on plugin version changes. Website code and reference generators belong in `site/`, outside that list. A successful website deployment does not validate the published plugin.
+
+Run `node --test test/packaging.test.mts` in the source checkout. This test copies only the selected files into a temporary directory, checks the manifest versions and simulates a marketplace rewrite of the npm package version. MCP `initialize` must report the release version from the shipped `plugin.json`. The test also lists MCP tools over standard I/O, runs the packaged CLI with `--help` and uses the public messaging client to send a question to an in-memory test provider. Check [startup troubleshooting](../workflows/troubleshooting.md) if the source checkout works but the staged copy fails.

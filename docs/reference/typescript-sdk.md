@@ -6,8 +6,8 @@ status: stable
 tags: [reference, typescript, sdk, developer, middleware, provider, generics]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-12T17:48:00Z"
-stale_after: "2027-06-12T17:48:00Z"
+  at: "2026-12-12T21:39:18Z"
+stale_after: "2027-06-12T21:39:18Z"
 ---
 
 The examples use Node.js 22.18 or later and `.mts` files in the source checkout root. The runtime and client use the standard library. See [the quickstart](../getting-started/quickstart.md) for local registrations and the [consumer walkthrough](../workflows/consumer.md) for a first typed call.
@@ -76,6 +76,31 @@ Use the cardinality declared by the contract. Each port exposes `explain()` and 
 | `pipeline` | `PipelineInvocationResult<TResult>` | Inspect `stages`, `verdict`, `payload` or `handled` according to the strategy |
 
 A singleton defaults to `fail-open`. A pipeline defaults to `fail-closed`. Both accept `fallback` or `withFallback(fn)`. A singleton fallback receives the operation, parameters and failure information. A failed messaging write stops without invoking a second implementation. The pipeline fallback covers an empty selection. See [resolution semantics](../getting-started/resolution.md) and [runnable recipes](../workflows/cookbook.md).
+
+### Bind related singleton calls
+
+In SDK 0.10.0 and later, pass one `SingletonBinding` to calls that need the same provider. For example, resolve home directories with the provider that detected the installed tools.
+
+```ts
+import { HarnessSpiClient, SingletonBinding } from './lib/client.mts'
+
+const client = new HarnessSpiClient()
+const discovery = client.singleton('harness-discovery@1', {
+  requiredFeatures: ['detect', 'resolve-homes'],
+})
+const binding = new SingletonBinding()
+const detected = await discovery.invoke('detect', { scope: 'global' }, { binding })
+if (!detected.ok) throw new Error(detected.error?.message ?? 'Discovery failed')
+const homes = await discovery.invoke('resolve-homes', {}, { binding })
+if (!homes.ok) throw new Error(homes.error?.message ?? 'Home lookup failed')
+for (const id of detected.result?.detectedIds ?? []) console.log(id, homes.result?.homes[id])
+```
+
+To bind every invocation on a dedicated port, use `client.singleton('harness-discovery@1').pinProvider()` before the first call. This also covers subclass methods that call `invoke`. Repeating `pinProvider()` returns the same port and preserves its binding. The port's own binding takes precedence over any per-call binding. Use a new port to choose a different provider.
+
+The first selected provider establishes the binding even if the operation fails. The SDK container checks the contract, provider, descriptor or injected handler and `HARNESS_SPI_SESSION_BINDING` before dispatch. A missing or changed provider, different container or changed session returns `UNAVAILABLE`. Bound calls skip fallback, including on provider errors. Calls without a binding keep their usual resolution and fallback behavior.
+
+The binding stays in memory and never travels in operation parameters. Keep the host's transport and credentials stable. A binding cannot detect a server changing its own routing behind an unchanged descriptor. Custom implementations of `SpiContractInvoker` must enforce the binding option themselves.
 
 ## Session messaging
 
