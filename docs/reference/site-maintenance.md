@@ -85,6 +85,8 @@ Use the repository-local configurator for an existing custom Worker. Confirm tha
 
 Helms AI Site Sync uses the `HELMS_SITE_APP_PRIVATE_KEY` Actions secret to request a token for this repository only. When adding a site, grant the repository access to both the app installation and the organization secret.
 
+Dependabot checks the root package on npmjs.org and uses GitHub Packages for `/site` only.
+
 The package sync job listens for `ryanhelms-package-published`, runs daily at 07:00 UTC and accepts manual dispatch. It refreshes lockfiles and runs type checks, tests and builds for updated directories. Direct pushes require successful verification and a GitHub App token so the push can trigger deployment. If verification or token creation fails, the workflow attempts a review pull request instead. Inspect the job log before merging. Only manifests and lockfiles in the affected directories are staged. Vendoring the runtime is a separate version-driven workflow.
 
 The static pages show the core catalog for the site build. The [HTTP service](http-api.md) can separately serve machine clients requesting published records. The browser guide, its search results and its full text are independent of those records.
