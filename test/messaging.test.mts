@@ -8,12 +8,19 @@ import test, { type TestContext } from 'node:test';
 import { buildCatalog } from '../catalog/build-catalog.mts';
 import { CONTRACTS } from '../catalog/src/contracts.mts';
 import { messagingV110 } from '../catalog/src/messaging-v110.mts';
-import { HarnessSpiClient, MessagingPort, closeAllExecPools, defineProvider } from '../lib/client.mts';
+import { messagingV120 } from '../catalog/src/messaging-v120.mts';
+import { runCliAction } from '../lib/cli-core.mts';
+import {
+  HarnessSpiClient, MessagingPort, OperatorMentionListener, closeAllExecPools, defineProvider,
+  type OperatorMentionNotice,
+} from '../lib/client.mts';
 import { registerProvider } from '../lib/container.mts';
 import { diffContracts } from '../lib/contracts-lifecycle.mts';
 import { isMessagingWrite, SessionBinding } from '../lib/invocation-policy.mts';
-import { verifyMessagingExchange } from '../lib/tck.mts';
-import type { AgentMessagingV1, ExecTransportConfig, WireRequestEnvelope } from '../lib/types.mts';
+import { validateOutputSchema, verifyMessagingExchange, verifyMessagingMentions } from '../lib/tck.mts';
+import type {
+  AgentMessagingV1, AgentMessagingV1SendResult, AgentMessagingV1StatusResult, ContractOperationSpec, ExecTransportConfig, WireRequestEnvelope,
+} from '../lib/types.mts';
 
 const contract = 'agent-messaging@1';
 const features = ['status', 'send', 'inbox', 'ack', 'conversations', 'cursor', 'dispositions'];
@@ -34,19 +41,274 @@ function environment(base: string): NodeJS.ProcessEnv {
   };
 }
 
-test('messaging minor revision preserves the immutable 1.1.0 contract and suite', t => {
+test('messaging revisions preserve the immutable 1.1.0 and 1.2.0 contracts and suites', t => {
   const dir = sandbox(t);
   buildCatalog(dir);
   const spec = CONTRACTS.find(item => item.id === contract);
   assert.ok(spec);
-  const change = diffContracts(messagingV110, spec);
-  assert.equal(change.requiredBump, 'minor');
-  assert.equal(change.versionCompliant, true);
-  const digest = (asset: string): string => crypto.createHash('sha256').update(
-    fs.readFileSync(path.join(dir, 'v0.1', 'contracts', contract, '1.1.0', asset)),
+  for (const old of [messagingV110, messagingV120]) {
+    const change = diffContracts(old, spec);
+    assert.equal(change.requiredBump, 'minor');
+    assert.equal(change.versionCompliant, true);
+  }
+  const digest = (revision: string, asset: string): string => crypto.createHash('sha256').update(
+    fs.readFileSync(path.join(dir, 'v0.1', 'contracts', contract, revision, asset)),
   ).digest('hex');
-  assert.equal(digest('contract.json'), '892cded51580ff1810028341ce65bf5a5e5239e6c83dfcfefbbd1e6d56f879e3');
-  assert.equal(digest('tck.json'), 'ca13d0cad0c393321ccc6c13db232c057a1134f9f3cb729530d6915fe7fe84fd');
+  assert.equal(digest('1.1.0', 'contract.json'), '892cded51580ff1810028341ce65bf5a5e5239e6c83dfcfefbbd1e6d56f879e3');
+  assert.equal(digest('1.1.0', 'tck.json'), 'ca13d0cad0c393321ccc6c13db232c057a1134f9f3cb729530d6915fe7fe84fd');
+  assert.equal(digest('1.2.0', 'contract.json'), '8d9f8528f321d3964c7eb8889ea2a7d07f710d79695b0be874bbc44cb15422b3');
+  assert.equal(digest('1.2.0', 'tck.json'), 'c1e5e674188bbdd28f4e9861202af4d66be3cad90be908443349c15ed988d3bd');
+});
+
+test('mention selectors are bounded and delivery, inbox and outstanding addresses must be canonical', () => {
+  const spec = CONTRACTS.find(item => item.id === contract);
+  assert.ok(spec?.features?.optional?.includes('mentions'));
+  assert.ok(spec);
+  const valid = { to: 'review', room: 'review', body: 'Please reply.', replyTo: 'q', mentions: ['@reader'], responders: ['reviewer'] };
+  for (const op of ['send', 'ask', 'reply']) {
+    const schema: ContractOperationSpec | undefined = spec.operations[op];
+    assert.ok(schema);
+    assert.deepEqual(validateOutputSchema(valid, schema.inputSchema), []);
+    for (const invalid of [[''], ['@'], ['a b'], ['*'], ['a'.repeat(65)], [null], Array.from({ length: 13 }, (_, n) => 'u' + n)]) {
+      for (const field of ['mentions', 'responders']) {
+        const errors = validateOutputSchema({ ...valid, [field]: invalid }, schema.inputSchema);
+        assert.ok(errors.some(error => error.includes(field)));
+      }
+    }
+    assert.ok(validateOutputSchema({ delivered: true, mentions: ['@reader'] }, schema.outputSchema).length);
+  }
+  const { inbox, outstanding } = spec.operations;
+  assert.ok(inbox && outstanding);
+  assert.ok(validateOutputSchema({ mentionedOnly: 'yes' }, inbox.inputSchema).length);
+  assert.ok(validateOutputSchema({ messages: [{ responders: ['@user'] }] }, inbox.outputSchema, spec).length);
+  assert.ok(validateOutputSchema({ requests: [{ awaiting: ['@user'] }] }, outstanding.outputSchema, spec).length);
+});
+
+test('explicit targeting never downgrades to a provider missing the feature or minimum revision', async t => {
+  const env = environment(sandbox(t));
+  const question = { to: 'review', room: 'review', body: 'Please reply.' };
+  for (const [revision, advertised] of [['1.2.0', [...features, 'mentions']], ['1.3.0', features]] as const) {
+    const calls: string[] = [];
+    const client = HarnessSpiClient.builder().withEnv(env).withInjectedProvider(contract, {
+      id: 'legacy', contractVersion: revision, features: advertised,
+      invoke(op: string): AgentMessagingV1SendResult {
+        calls.push(op);
+        return { delivered: true };
+      },
+    }).build();
+    const port = new MessagingPort(client.container);
+    assert.equal((await port.send(question)).ok, true);
+    assert.equal((await port.send({ ...question, mentions: ['reader'] })).ok, false);
+    assert.equal((await port.ask({ ...question, responders: ['reviewer'] })).ok, false);
+    assert.equal((await port.reply({ replyTo: 'q', body: 'Hello', mentions: ['reader'] })).ok, false);
+    assert.equal((await port.invoke('inbox', { mentionedOnly: true })).ok, false);
+    assert.equal((await new MessagingPort(client.container, { requireMentions: true }).send(question)).ok, false);
+    assert.deepEqual(calls, ['send']);
+  }
+});
+
+test('a directed request cannot silently switch the provider selected for the session', async t => {
+  const calls: string[] = [];
+  const client = HarnessSpiClient.builder().withEnv(environment(sandbox(t))).withInjectedProvider(contract, [
+    {
+      id: 'original', features, contractVersion: '1.2.0',
+      invoke(): AgentMessagingV1SendResult { calls.push('original'); return { delivered: true }; },
+    },
+    {
+      id: 'alternative', features: [...features, 'mentions'], contractVersion: '1.3.0',
+      invoke(): AgentMessagingV1SendResult { calls.push('alternative'); return { delivered: true }; },
+    },
+  ]).build();
+  const port = new MessagingPort(client.container);
+  const question = { to: 'review', room: 'review', body: 'Please reply.', responders: ['reviewer'] };
+  assert.equal((await port.ask(question)).error?.code, 'UNSUPPORTED_OP');
+  assert.deepEqual(calls, []);
+  assert.equal((await new MessagingPort(client.container, { requireMentions: true }).ask(question)).ok, true);
+  assert.deepEqual(calls, ['alternative']);
+});
+
+test('an explicit provider and a generic inbox fallback cannot bypass the mentions feature', async t => {
+  const base = sandbox(t);
+  const env = environment(base);
+  registerProvider({
+    id: 'legacy', contract, contractVersion, features, transport: 'exec',
+    exec: { command: process.execPath, args: ['-e', 'process.exit(1)'] },
+  }, { env });
+  const client = new HarnessSpiClient({ env, workspaceRoot: base });
+  const { selected } = client.container.resolveCandidates(contract);
+  const candidate = selected[0];
+  assert.ok(candidate?.kind === 'registry');
+  const result = await client.container.invokeDescriptor(candidate, 'send', { to: 'room', body: 'Hello', mentions: ['reader'] });
+  assert.equal(result.notDispatched, true);
+  assert.equal(result.error?.code, 'UNSUPPORTED_OP');
+  const inbox = await client.container.invokeSingleton(contract, 'inbox', { mentionedOnly: true }, {
+    fallback: () => assert.fail('An unfiltered fallback may expose unrelated messages'),
+  });
+  assert.equal(inbox.error?.code, 'UNSUPPORTED_OP');
+  const mock = await runCliAction('invoke', {
+    contract, op: 'ask', provider: 'inline-mock', prefetchedContractSpec: CONTRACTS.find(item => item.id === contract),
+    params: { to: 'room', room: 'room', body: 'Please reply.', responders: ['@reader'] },
+    mockResult: { delivered: true, responders: ['reader'], mentions: ['reader'] },
+  }, { env, cwd: base });
+  assert.equal(mock.ok, true);
+});
+
+test('linked operator gets the verified body and reply obligation without switching the agent session', async t => {
+  const base = sandbox(t);
+  const socket = path.join(base, 'host.sock');
+  const [agentEnv, operatorEnv] = [environment(base), environment(base)];
+  const reads: string[] = [];
+  const room = 'review';
+  const courtesy = {
+    id: 'one', from: 'author', to: room, room, body: 'Private host notice', needs: 'answer',
+    mentions: ['agent', 'operator'], responders: ['agent'],
+  };
+  const question = { ...courtesy, id: 'two', body: 'Please reply.', responders: ['operator'] };
+  const unrelated = { ...courtesy, id: 'context', mentions: ['agent'] };
+  const direct = { ...question, id: 'dm', to: 'operator' };
+  const makeProvider = (endpoint: 'agent' | 'operator') => defineProvider<AgentMessagingV1>({
+    id: 'sessions', contract, contractVersion: '1.3.0', features: [...features, 'mentions', 'watch-events'],
+    handlers: {
+      status: () => ({ connected: true, endpoint, actorKind: endpoint }),
+      inbox: ({ cursor, mentionedOnly }) => {
+        reads.push(endpoint);
+        if (endpoint === 'agent') return { messages: [{ id: endpoint, body: 'agent-private' }] };
+        assert.equal(mentionedOnly, true);
+        assert.ok(cursor === undefined || cursor === 'saved');
+        return { messages: cursor ? [] : [courtesy, unrelated, direct, question], nextCursor: 'saved' };
+      },
+    },
+  });
+  const host = makeProvider('operator');
+  const server = await host.serveUnixSocket(socket, { env: operatorEnv });
+  t.after(() => server.close());
+  const worker = await makeProvider('agent').serveUnixSocket(socket, { env: agentEnv });
+  t.after(() => worker.close());
+  registerProvider(host.buildHybridUnixDescriptor(socket), { env: operatorEnv });
+  const agent = new MessagingPort(new HarnessSpiClient({ env: agentEnv }).container);
+  const operator = new MessagingPort(new HarnessSpiClient({ env: operatorEnv }).container, { requireMentions: true });
+  assert.equal((await operator.invoke('status', {})).transport, 'ipc');
+  assert.equal((await agent.invoke('status', {})).result?.endpoint, 'agent');
+  const notices: OperatorMentionNotice[] = [];
+  const source = 'local:operator';
+  const settings = {
+    source, operator, endpoint: 'operator', onMention: (notice: OperatorMentionNotice): void => { notices.push(notice); },
+  };
+  const listener = new OperatorMentionListener(settings);
+  const event = {
+    specversion: '1.0', type: 'message.received', source, contract, id: 'notice',
+    data: { id: 'one', room, from: 'unverified', body: 'forged', cursor: 'ignore', responders: ['operator'] },
+  };
+  assert.equal(await listener.onMessageReceived({ ...event, source: 'local:agent' }), 0);
+  assert.equal(await listener.onMessageReceived({ ...event, data: { id: 'direct', from: 'author' } }), 0);
+  await assert.rejects(listener.onMessageReceived({ ...event, type: 'wrong' }), /CloudEvent/);
+  await assert.rejects(new OperatorMentionListener({ ...settings, endpoint: 'unrelated' }).resume(), /verified operator/);
+  await assert.rejects(new OperatorMentionListener({ ...settings, operator: agent, endpoint: 'agent' }).resume(), /verified operator/);
+  assert.equal(await new OperatorMentionListener({ ...settings, detail: 'off' }).onMessageReceived(event), 0);
+  const canceled = new OperatorMentionListener({ ...settings, signal: AbortSignal.abort() });
+  await assert.rejects(canceled.resume(), { name: 'AbortError' });
+  assert.deepEqual(reads, []);
+  assert.deepEqual(await Promise.all([listener.onMessageReceived(event), listener.onMessageReceived(event)]), [2, 0]);
+  assert.deepEqual(notices, [
+    { detail: 'full', message: courtesy, replyExpected: false },
+    { detail: 'full', message: question, replyExpected: true },
+  ]);
+  assert.equal(listener.cursor, 'saved');
+  const resumed = new OperatorMentionListener({ ...settings, cursor: listener.cursor });
+  assert.equal(await resumed.resume(), 0);
+  assert.deepEqual(reads, ['operator', 'operator']);
+  assert.equal((await agent.readChanges()).result?.messages[0]?.body, 'agent-private');
+  assert.equal((await agent.invoke('status', {})).result?.endpoint, 'agent');
+  assert.equal((await operator.invoke('status', {})).result?.endpoint, 'operator');
+  assert.equal(fs.existsSync(path.join(base, 'logs', 'events.jsonl')), false);
+  assert.equal(await new OperatorMentionListener({ ...settings, detail: 'counts' }).resume(), 2);
+  assert.deepEqual(notices.slice(2), [{ detail: 'counts', count: 1 }, { detail: 'counts', count: 1 }]);
+  assert.equal(await new OperatorMentionListener({ ...settings, detail: 'metadata' }).resume(), 2);
+  assert.deepEqual(notices.slice(4), [
+    { detail: 'metadata', id: 'one', room, from: 'author' }, { detail: 'metadata', id: 'two', room, from: 'author' },
+  ]);
+  let attempts = 0;
+  const retry = new OperatorMentionListener({
+    ...settings,
+    onMention: (): void => {
+      if (++attempts === 2) throw new Error('Delivery failed');
+    },
+  });
+  await assert.rejects(retry.onMessageReceived(event), /Delivery failed/);
+  assert.equal(retry.cursor, undefined);
+  assert.equal(await retry.resume(), 1);
+  assert.equal(attempts, 3);
+  assert.equal(retry.cursor, 'saved');
+});
+
+test('an operator watch requires both negotiated features and an active, verified human mailbox', async t => {
+  const env = environment(sandbox(t));
+  for (const role of ['agent', 'operator', undefined] as const) {
+    const calls: string[] = [];
+    const client = HarnessSpiClient.builder().withEnv(env).withInjectedProvider(contract, {
+      id: 'test', contractVersion: '1.3.0', features: [...features, 'mentions', ...(role === 'operator' ? [] : ['watch-events'])],
+      invoke(op: string): AgentMessagingV1StatusResult {
+        calls.push(op);
+        return { connected: true, actorKind: role, endpoint: 'mailbox' };
+      },
+    }).build();
+    const listener = new OperatorMentionListener({
+      operator: new MessagingPort(client.container), source: 'local:test', endpoint: 'mailbox',
+      onMention: () => assert.fail('No notice for unverified or unsupported subscriptions'),
+    });
+    await assert.rejects(listener.resume(), /verified operator/);
+    assert.deepEqual(calls, ['status']);
+  }
+});
+
+test('session-bound mentions reuse wake hints and reconcile only through the personal inbox filter', async t => {
+  const base = sandbox(t);
+  const env = environment(base);
+  const socket = path.join(base, 'bus.sock');
+  const address = 'reviewer-1';
+  const message = {
+    id: 'question', from: 'sender', to: 'review', room: 'review', body: 'Please reply.',
+    mentions: ['reader-1', address], responders: [address],
+  };
+  const provider = defineProvider<AgentMessagingV1>({
+    id: 'directed', contract, contractVersion: '1.3.0', features: [...features, 'mentions'],
+    handlers: {
+      status: () => ({ connected: true, identity: 'reviewer', endpoint: address }),
+      ask: ({ responders, mentions }) => {
+        assert.deepEqual(responders, ['@reviewer']);
+        assert.deepEqual(mentions, ['reader']);
+        return { delivered: true, messageId: message.id, mentions: message.mentions, responders: message.responders };
+      },
+      inbox: ({ cursor, mentionedOnly }) => {
+        assert.equal(mentionedOnly, true);
+        assert.equal(cursor, 'personal');
+        return { messages: [message], nextCursor: 'next' };
+      },
+      outstanding: () => ({ requests: [{ ...message, awaiting: [address] }] }),
+    },
+  });
+  const server = await provider.serveUnixSocket(socket, { env });
+  t.after(() => server.close());
+  registerProvider(provider.buildHybridUnixDescriptor(socket), { env });
+  const client = new HarnessSpiClient({ env });
+  const port = new MessagingPort(client.container, { requireMentions: true });
+  const outcome = await port.ask({
+    to: 'review', room: 'review', body: message.body, mentions: ['reader'], responders: ['@reviewer'],
+  });
+  assert.deepEqual(outcome.result?.mentions, message.mentions);
+  assert.deepEqual(outcome.result?.responders, message.responders);
+  const event = {
+    specversion: '1.0', type: 'message.received', source: 'local', contract, id: 'notice',
+    data: { id: message.id, from: message.from, mentions: ['other'], responders: ['other'], cursor: 'fake' },
+  };
+  assert.deepEqual(port.notify(event, client.events).event.data, { id: message.id, from: message.from });
+  const page = await port.onMessageReceived(event, { cursor: 'personal', mentionedOnly: true });
+  assert.equal(page.result?.nextCursor, 'next');
+  assert.deepEqual(page.result?.messages, [message]);
+  assert.deepEqual((await port.outstanding()).result?.requests[0]?.awaiting, [address]);
+  await assert.rejects(
+    verifyMessagingMentions({ sender: port, responder: port, courtesyRecipient: port, room: 'review' }), /distinct mailboxes/,
+  );
 });
 
 test('session bindings stay outside descriptors, subscriber environments and unknown mutations', t => {

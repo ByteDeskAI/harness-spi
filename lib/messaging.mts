@@ -10,7 +10,6 @@ import type {
   AgentMessagingV1AskResult,
   AgentMessagingV1InboxParams,
   AgentMessagingV1InboxResult,
-  AgentMessagingV1MessageReceivedEvent,
   AgentMessagingV1OutstandingResult,
   AgentMessagingV1ReplyParams,
   AgentMessagingV1ReplyResult,
@@ -18,45 +17,27 @@ import type {
   AgentMessagingV1SendResult,
 } from './generated-contracts.mts';
 import { SingletonPort } from './ports.mts';
+import { messageHint, type MessageHint } from './message-hints.mts';
 import type { SingletonInvocationResult } from './types.mts';
 
 const CONTRACT = 'agent-messaging@1';
+const features = ['status', 'send', 'inbox', 'ack', 'conversations', 'cursor', 'dispositions'] as const;
+const directed = {
+  contractRange: '^1.3.0',
+  requiredFeatures: [...features, 'mentions'],
+  failMode: 'fail-closed',
+} as const;
 
-type MessageHint = Pick<AgentMessagingV1MessageReceivedEvent, 'id' | 'from' | 'room'>;
-
-function validIdentifier(field: unknown): field is string {
-  return typeof field === 'string' && field.length > 0 && field.length <= 512 && !/[\p{Cc}\s]/u.test(field);
-}
-
-// Parse a trusted local provider's CloudEvent, treating its data as untrusted.
-// Never forward a body, address the reader by event sender, or take a cursor
-// from the event. The authorized mailbox is the sole source of message content.
-function messageHint(event: unknown): MessageHint {
-  if (event === null || typeof event !== 'object'
-    || !('specversion' in event) || event.specversion !== '1.0'
-    || !('contract' in event) || event.contract !== CONTRACT
-    || !('type' in event) || event.type !== 'message.received'
-    || !('id' in event) || !validIdentifier(event.id)
-    || !('source' in event) || !validIdentifier(event.source)
-    || !('data' in event)) {
-    throw new TypeError('Expected a message.received CloudEvent for agent-messaging@1');
-  }
-  const { data } = event;
-  if (data === null || typeof data !== 'object'
-    || !('id' in data) || !validIdentifier(data.id)
-    || !('from' in data) || !validIdentifier(data.from)) {
-    throw new TypeError('Missing or invalid message identifiers');
-  }
-  const room = 'room' in data ? data.room : undefined;
-  if (room !== undefined && !validIdentifier(room)) throw new TypeError('Invalid room identifier');
-  return { id: data.id, from: data.from, ...(room ? { room } : {}) };
+export interface MessagingPortOptions {
+  /** Select a mentions provider for the full conversation, including status and outstanding. */
+  readonly requireMentions?: boolean;
 }
 
 export class MessagingPort extends SingletonPort<AgentMessagingV1> {
-  constructor(container: SpiContractInvoker) {
-    super(CONTRACT, container, {
+  constructor(container: SpiContractInvoker, options: MessagingPortOptions = {}) {
+    super(CONTRACT, container, options.requireMentions ? directed : {
       contractRange: '^1.2.0',
-      requiredFeatures: ['status', 'send', 'inbox', 'ack', 'conversations', 'cursor', 'dispositions'],
+      requiredFeatures: features,
       failMode: 'fail-closed',
     });
   }
@@ -123,10 +104,14 @@ export class InboxReader {
 
   constructor(source: InboxSource, options: InboxReaderOptions) {
     this.#source = source;
-    this.#options = options;
+    this.#options = { ...options };
     this.#limit = options.limit ?? 20;
     if (!Number.isSafeInteger(this.#limit) || this.#limit < 1) throw new RangeError('Invalid inbox page size');
     this.#cursor = options.cursor;
+  }
+
+  get cursor(): string | undefined {
+    return this.#cursor;
   }
 
   onMessageReceived(event: unknown): Promise<void> {
@@ -148,13 +133,15 @@ export class InboxReader {
         this.#requested = false;
         const page = await this.#source.readChanges({
           limit: this.#limit,
+          ...(this.#options.mentionedOnly ? { mentionedOnly: true } : {}),
           ...(this.#cursor ? { cursor: this.#cursor } : {}),
         });
         this.#options.signal?.throwIfAborted();
         if (!page.ok || !page.result) throw new Error('Inbox read failed', { cause: page.error });
         const { messages, nextCursor } = page.result;
+        if (!Array.isArray(messages)) throw new Error('Invalid inbox page');
         if (messages.length === 0) continue;
-        if (!nextCursor || nextCursor === this.#cursor || messages.length > this.#limit) {
+        if (typeof nextCursor !== 'string' || !nextCursor || nextCursor === this.#cursor || messages.length > this.#limit) {
           throw new Error('Invalid inbox page or non-advancing cursor');
         }
         await this.#options.accept({ messages, nextCursor });

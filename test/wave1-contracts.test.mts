@@ -103,7 +103,7 @@ test('Wave 1: agent-messaging@1 1.1.0 extends contract backward-compatibly with 
   const tck = TCK_SUITES['agent-messaging@1'];
   assert.ok(contract);
   assert.ok(tck);
-  assert.equal(contract.version, '1.2.0');
+  assert.equal(contract.version, '1.3.0');
   assert.deepEqual(contract.features?.required, ['status', 'send']);
   for (const feat of ['inbox', 'watch-events', 'rooms', 'peers', 'ack', 'webhook-verify']) {
     assert.ok(contract.features?.optional?.includes(feat), `Expected optional feature ${feat}`);
@@ -131,7 +131,7 @@ test('Wave 1: agent-messaging@1 1.1.0 extends contract backward-compatibly with 
     const validator = new SpiValidator({ env: httpEnv, cwd: dir });
     const valRes = await validator.contract('agent-messaging@1');
     assert.equal(valRes.ok, true, JSON.stringify(valRes.errors));
-    assert.equal(valRes.version, '1.2.0');
+    assert.equal(valRes.version, '1.3.0');
 
     // 1.0.0 provider remains 100% compliant (1.1.0 checks skipped via whenFeature/optional)
     const legacyScript = path.join(dir, 'legacy-msg.mjs');

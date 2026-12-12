@@ -102,7 +102,10 @@ import {
   type DescriptorValidationSubject,
 } from './validators.mts';
 
-export { InboxReader, MessagingPort, type InboxPage, type InboxReaderOptions } from './messaging.mts';
+export { InboxReader, MessagingPort, type InboxPage, type InboxReaderOptions, type MessagingPortOptions } from './messaging.mts';
+export {
+  OperatorMentionListener, type OperatorMentionListenerOptions, type OperatorMentionMessage, type OperatorMentionNotice,
+} from './operator-mentions.mts';
 
 export {
   // Flagship & Core Runtime

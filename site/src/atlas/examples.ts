@@ -50,17 +50,20 @@ export const guides: Guides = {
   'agent-messaging@1': {
     summary: 'Inspect transport status and send structured messages to an agent or room.',
     guide:
-      'Check connected before sending and delivered afterward. For conversations, use ask, reply to the exact parent ID and check outstanding for unanswered questions. Reuse a submission ID only for an identical retry. Check cursor and dispositions support before resuming an inbox or deferring a message.',
+      'Check connected before sending and delivered afterward. With mentions support, keep the room as the audience, alert selected members and name responders for answers. Use mentionedOnly for personal inbox reads with a separate cursor. Reply to the exact parent ID. Check outstanding for pending responders. Reuse a submission ID only for an identical retry.',
     inputs: {
       status: {},
       send: { to: 'example-recipient', body: 'Review complete', correlationId: 'review-42' },
-      inbox: { limit: 10 },
+      inbox: { limit: 10, mentionedOnly: true },
       rooms: { includeArchived: false, limit: 20 },
       peers: { status: 'online', limit: 10 },
       ack: { messageId: 'message-42', status: 'handled' },
       ask: {
-        to: 'example-recipient',
+        to: 'review',
+        room: 'review',
         body: 'Which version should I target?',
+        mentions: ['@reader'],
+        responders: ['@reviewer'],
         correlationId: 'review-42',
         submissionId: 'question-42',
       },

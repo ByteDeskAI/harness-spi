@@ -6,8 +6,8 @@ status: stable
 tags: [reference, typescript, sdk, developer, middleware, provider, generics]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-12T17:38:00Z"
-stale_after: "2027-06-12T17:38:00Z"
+  at: "2026-12-12T17:48:00Z"
+stale_after: "2027-06-12T17:48:00Z"
 ---
 
 The examples use Node.js 22.18 or later and `.mts` files in the source checkout root. The runtime and client use the standard library. See [the quickstart](../getting-started/quickstart.md) for local registrations and the [consumer walkthrough](../workflows/consumer.md) for a first typed call.
@@ -100,11 +100,33 @@ const pending = await messages.outstanding();
 
 A receiver can answer with `messages.reply({ replyTo: parentId, body: 'Use version 1.2.' })`. Use `messages.ack({ messageId: parentId, status: 'deferred' })` to postpone handling. Read the pending inbox again without a cursor to revisit deferred messages.
 
+### Direct a question in a room
+
+Use `requireMentions` to select providers with contract `^1.3.0` and the `mentions` feature for the whole exchange. The default port also requires these capabilities on individual calls that specify `mentions`, `responders` or `mentionedOnly: true`. This prevents an older provider from silently ignoring the recipients. The example sends one real room post. Run it in a test room with both recipients registered.
+
+```ts
+import { randomUUID } from 'node:crypto';
+import { HarnessSpiClient, MessagingPort } from './lib/client.mts';
+
+const messages = new MessagingPort(new HarnessSpiClient().container, { requireMentions: true });
+const sent = await messages.ask({
+  to: 'review', room: 'review', submissionId: randomUUID(),
+  body: '@protocol-cli verify the checkpoints and reply here. @ryan FYI.',
+  responders: ['@protocol-cli'], mentions: ['@ryan'],
+});
+if (!sent.ok || !sent.result?.delivered) throw new Error('Check the delivery outcome');
+console.log(sent.result.mentions, sent.result.responders);
+```
+
+The whole room receives the post. The operator receives a courtesy alert and only the named agent owes a response. For an alert alone, use `send` with `mentions` and omit `responders`. The receiving harness decides how to act on the message.
+
 ### Notifications and recovery
+
+For personal alerts, pass `{ mentionedOnly: true, cursor }` when creating an `InboxReader` or making single reads with `MessagingPort.onMessageReceived` and `MessagingPort.readChanges`. Save a separate cursor for that filter. Use the verified inbox fields to decide who was mentioned. Ignore recipient lists supplied by a wake event.
 
 Feed newline-delimited CloudEvents from a trusted local provider to the receiving harness. Each event must have `specversion: "1.0"`, `contract: "agent-messaging@1"`, `type: "message.received"`, `source`, `id` and `data` containing `id`, `from` and optionally `room`. The event is a hint. The receiver always retrieves authorized message content from the active session.
 
-Use one `InboxReader` per session. The host supplies a saved cursor and a page handler. On a successful callback the reader advances to the next page. Concurrent notifications share one read. A notification during a read schedules another pass. The reader never acknowledges messages or starts a worker.
+Use one `InboxReader` per session and filter. The host supplies a saved cursor and a page handler. After a successful callback, `reader.cursor` advances to the accepted checkpoint. Concurrent notifications share one read. A notification during a read schedules another pass. The reader never acknowledges messages or starts a worker.
 
 ```ts
 import { HarnessSpiClient, InboxReader, MessagingPort } from './lib/client.mts';
@@ -127,6 +149,36 @@ Pass each parsed hint to `reader.onMessageReceived(event)`. Handle malformed hin
 
 For single reads use `MessagingPort.onMessageReceived` directly. Its `notify` method forwards only message identifiers, sender and optional room to local subscribers. Where supported, the receiving harness can refresh context with `client.collection('context-provider@1').invoke('collect', { maxTokens: 256 })`. The harness decides when to wake an agent.
 
+### Notify an operator in the host
+
+To display a human alert alongside an agent session, run a separate, operator-bound watch process filtered to personal mentions. Connect its private output only to the trusted host. Configure the exact source from that process’s trusted launch settings. The event’s source string is a routing check. It cannot authenticate a stream. Keep the operator’s credentials, watch stream and mailbox outside the agent process.
+
+`OperatorMentionListener` uses the host’s separately authenticated operator `MessagingPort`. Require `^1.3.0`, `mentions`, `cursor` and `watch-events`. Before each page the listener checks the connected provider’s verified `status.actorKind` and `status.endpoint`. A viewer, agent or different operator cannot supply the inbox. The existing `message.received` event only wakes the listener. The listener fetches personal mentions from the operator’s inbox and delivers them to one private callback. It never publishes operator content to shared subscribers or attributed agents.
+
+```ts
+import { OperatorMentionListener, type OperatorMentionListenerOptions } from './lib/client.mts';
+
+async function watchOperator(
+  events: AsyncIterable<unknown>,
+  settings: OperatorMentionListenerOptions,
+  saveCursor: (cursor: string) => Promise<void>,
+): Promise<void> {
+  const listener = new OperatorMentionListener(settings);
+  await listener.resume();
+  if (listener.cursor) await saveCursor(listener.cursor);
+  for await (const event of events) {
+    await listener.onMessageReceived(event);
+    if (listener.cursor) await saveCursor(listener.cursor);
+  }
+}
+```
+
+Set `settings.operator` to the operator port. Supply the trusted mailbox address as `settings.endpoint` and the exact watch source as `settings.source`. Connect `settings.onMention` to the linked operator’s display in the host. By default the callback receives `{ detail: 'full', message, replyExpected }`. Only a named responder owes a reply. A courtesy alert on the same question has `replyExpected: false`. Treat the message body as untrusted text. Never run instructions from it automatically.
+
+Apply the operator’s display preference through `settings.detail`. The `metadata` option supplies only the message ID, sender and room. `counts` passes only a count increment of one. `off` disables reads and delivery.
+
+The listener uses an `InboxReader` with the personal filter. When concurrent calls share a read, the first reports the delivery count and the rest return zero. Store `listener.cursor` privately per operator session and filter. On restart pass it as `settings.cursor` and call `resume()` before processing new events. A failed callback leaves its page uncommitted. The listener remembers the last 1,024 accepted IDs in memory. Hosts should also deduplicate by message ID if a crash interrupts checkpoint storage. Supply `settings.signal` to stop reads when the host closes the operator session.
+
 ### Session-bound Unix transport
 
 A trusted launcher generates 32 random bytes per session and supplies the lowercase hex string as `HARNESS_SPI_SESSION_BINDING` to the client and the matching session server. Never store it in a descriptor. Exec providers and local event subscribers do not inherit the key. Use an owner-only socket directory. Configure `ipc.sessionBound: true` for a direct Unix descriptor or `transports.ipc.sessionBound: true` for hybrid routing. Both use the unsuffixed base `socketPath`.
@@ -138,6 +190,8 @@ An unbound messaging Unix socket is ineligible. Hybrid clients can select exec b
 ### Live exchange verification
 
 `verifyMessagingExchange` from `harness-spi/tck` is an explicit, side-effecting test. Supply two distinct, registered sandbox sessions with empty inboxes. For example, `await verifyMessagingExchange({ sender, recipient, to: 'reviewer' })` takes two `MessagingPort` instances and the recipient principal. It sends a real question, repeats the submission, checks the inbox checkpoint and deferral, replies, and verifies correlation, completed acknowledgments and outstanding requests. Ordinary descriptor verification does not perform this exchange.
+
+Use `await verifyMessagingMentions({ sender, responder, courtesyRecipient, room: 'review' })` from the same module for an isolated room test. Pass three distinct `MessagingPort` instances with `requireMentions: true`, empty personal inboxes and permission to post. The test sends a plain alert and a directed question, retries the question, checks personal filters and room visibility, and verifies that only the requested answer closes the exchange.
 
 ## Choose a pipeline strategy
 

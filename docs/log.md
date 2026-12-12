@@ -2,8 +2,9 @@
 
 ## 2026-12-12
 
+- Added [optional room mentions in messaging 1.3.0](reference/contracts-and-registry.md#messaging-contract-revisions), named responders, personal inbox filters and a [three-session conformance test](reference/typescript-sdk.md#live-exchange-verification). Retained the original contract and test suite bytes for 1.1.0 and 1.2.0.
+- Added a [host-only operator listener](reference/typescript-sdk.md#notify-an-operator-in-the-host) for a separately verified human session. A linked operator receives the full message by default and can choose metadata, counts or silence.
 - Added a [session inbox reader](reference/typescript-sdk.md#notifications-and-recovery) that combines concurrent wake notifications and advances its checkpoint only after the host accepts each page.
-
 - Included the catalog and server modules needed at plugin startup. The [package check](reference/site-maintenance.md#check-the-marketplace-boundary) runs the CLI and messaging client in an isolated copy.
 - Updated the core registry with typed examples for all 44 operations, including `ask`, `reply` and `outstanding`.
 - Documented [messaging contract 1.2.0](reference/contracts-and-registry.md#messaging-contract-revisions), retained immutable 1.1.0 contract and suite digests, and added generated binding drift checks.

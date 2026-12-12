@@ -57,12 +57,16 @@ describe('Core catalog', () => {
     expect(resolveEntry('/registry/voice-profile@0.1/missing')).toBeUndefined();
   });
 
-  it('labels each conversation operation as optional on messaging 1.2.0', () => {
+  it('shows optional conversations and directed requests on messaging 1.3.0', () => {
     for (const id of ['ask', 'reply', 'outstanding']) {
       const entry = resolveEntry('/registry/agent-messaging@1/' + id);
-      expect(entry?.item).toMatchObject({ version: '1.2.0', id: 'agent-messaging@1' });
+      expect(entry?.item).toMatchObject({ version: '1.3.0', id: 'agent-messaging@1' });
       expect(entry?.operation).toMatchObject({ id, feature: 'conversations', required: false });
     }
+    expect(resolveEntry('/registry/agent-messaging@1/ask')?.operation?.params).toMatchObject({
+      room: 'review', mentions: ['@reader'], responders: ['@reviewer'],
+    });
+    expect(resolveEntry('/registry/agent-messaging@1/inbox')?.operation?.params).toMatchObject({ mentionedOnly: true });
   });
 
   it('uses schema-valid parameters in every versioned example', () => {

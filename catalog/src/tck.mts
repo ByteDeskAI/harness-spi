@@ -1,7 +1,7 @@
 // Data-driven Technology Compatibility Kit (TCK) conformance suites for all 6 standard contracts.
 // Includes executable checks, golden fixtures (seeding mocks + codegen TCK tests), negative cases, and composition checks.
 import type { TckSuite } from '../../lib/types.mts';
-import { messagingTckV110 } from './messaging-v110.mts';
+import { messagingTckV120 } from './messaging-v120.mts';
 
 export const TCK_SUITES: Record<string, TckSuite> = {
   'harness-discovery@1': {
@@ -313,48 +313,33 @@ export const TCK_SUITES: Record<string, TckSuite> = {
     ],
   },
   'agent-messaging@1': {
-    ...messagingTckV110,
-    version: '1.2.0',
+    ...messagingTckV120,
+    version: '1.3.0',
     fixtures: [
-      ...messagingTckV110.fixtures,
+      ...messagingTckV120.fixtures,
       {
-        id: 'outstanding-fixture',
-        title: 'Unanswered messages fixture',
-        op: 'outstanding',
-        whenFeature: 'conversations',
-        params: {},
+        id: 'mentions-fixture',
+        title: 'Room question alerts two members and expects one answer',
+        op: 'send',
+        whenFeature: 'mentions',
+        params: {
+          to: 'review', room: 'review', body: 'Please check the sample.',
+          mentions: ['@reader'], responders: ['@reviewer'],
+        },
         expectOk: true,
-        result: { requests: [{ id: 'request', from: 'a', to: 'b', body: 'Ready?', needs: 'answer' }] },
-      },
-      {
-        id: 'inbox-fixture',
-        title: 'Incremental mailbox fixture',
-        op: 'inbox',
-        whenFeature: 'cursor',
-        params: { limit: 1 },
-        expectOk: true,
-        result: { messages: [], nextCursor: 'checkpoint' },
+        result: { delivered: true, messageId: 'question', mentions: ['reader', 'reviewer'], responders: ['reviewer'] },
       },
     ],
     checks: [
-      ...messagingTckV110.checks,
+      ...messagingTckV120.checks,
       {
-        id: 'optional-outstanding',
-        title: 'Conversation providers list requests awaiting an answer',
-        op: 'outstanding',
-        whenFeature: 'conversations',
-        params: {},
-        expectOk: true,
-        assertions: [{ path: 'requests', type: 'array' }],
-      },
-      {
-        id: 'optional-cursor',
-        title: 'Incremental providers return an inbox and checkpoint',
+        id: 'optional-mentions',
+        title: 'Providers advertising mentions accept a personal inbox filter',
         op: 'inbox',
-        whenFeature: 'cursor',
-        params: { limit: 1 },
+        whenFeature: 'mentions',
+        params: { limit: 1, mentionedOnly: true },
         expectOk: true,
-        assertions: [{ path: 'messages', type: 'array' }, { path: 'nextCursor', type: 'string' }],
+        assertions: [{ path: 'messages', type: 'array' }],
       },
     ],
   },

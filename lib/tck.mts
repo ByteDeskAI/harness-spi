@@ -159,6 +159,10 @@ function validateSchemaRecursive(
     }
   }
 
+  if (Array.isArray(value) && typeof schema.maxItems === 'number' && value.length > schema.maxItems) {
+    failures.push(`${curPath}: array length ${value.length} > maxItems ${schema.maxItems}`);
+    return failures;
+  }
   if (Array.isArray(value) && schema.items) {
     for (let i = 0; i < value.length; i += 1) {
       failures.push(...validateSchemaRecursive(value[i], schema.items, mergedModels, `${curPath}[${i}]`, visitedRefs));
@@ -564,4 +568,7 @@ export async function runTckVerification(opts: RunTckOptions): Promise<TckVerifi
   return new SpiTckRunner({ env: opts.env ?? process.env, workspaceRoot: opts.workspaceRoot ?? process.cwd() }).verify(opts);
 }
 
-export { verifyMessagingExchange, type MessagingExchangeOptions, type MessagingExchangeResult } from './messaging-tck.mts';
+export {
+  verifyMessagingExchange, verifyMessagingMentions,
+  type MessagingExchangeOptions, type MessagingExchangeResult, type MessagingMentionsOptions,
+} from './messaging-tck.mts';

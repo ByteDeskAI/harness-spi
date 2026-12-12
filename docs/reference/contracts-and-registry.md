@@ -6,8 +6,8 @@ status: stable
 tags: [contracts, reference, tck, compatibility, registry]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-12T16:35:00Z"
-stale_after: "2027-06-12T16:35:00Z"
+  at: "2026-12-12T17:30:00Z"
+stale_after: "2027-06-12T17:30:00Z"
 ---
 
 ## Choose a contract
@@ -20,7 +20,7 @@ The [registry](https://harness-spi.helms.ai/registry) contains the definitions s
 | [`policy-guard@1`](https://harness-spi.helms.ai/registry/policy-guard@1) | 1.0.0 | pipeline | fail-closed | [`evaluate-command`](https://harness-spi.helms.ai/registry/policy-guard@1/evaluate-command), [`evaluate-network`](https://harness-spi.helms.ai/registry/policy-guard@1/evaluate-network), [`evaluate-file-write`](https://harness-spi.helms.ai/registry/policy-guard@1/evaluate-file-write) |
 | [`harness-catalog@1`](https://harness-spi.helms.ai/registry/harness-catalog@1) | 1.0.0 | collection | fail-open | [`list-definitions`](https://harness-spi.helms.ai/registry/harness-catalog@1/list-definitions) |
 | [`context-provider@1`](https://harness-spi.helms.ai/registry/context-provider@1) | 1.0.0 | collection | fail-open | [`collect`](https://harness-spi.helms.ai/registry/context-provider@1/collect) |
-| [`agent-messaging@1`](https://harness-spi.helms.ai/registry/agent-messaging@1) | 1.2.0 | singleton | fail-open | [`status`](https://harness-spi.helms.ai/registry/agent-messaging@1/status), [`send`](https://harness-spi.helms.ai/registry/agent-messaging@1/send), [`inbox`](https://harness-spi.helms.ai/registry/agent-messaging@1/inbox), [`rooms`](https://harness-spi.helms.ai/registry/agent-messaging@1/rooms), [`peers`](https://harness-spi.helms.ai/registry/agent-messaging@1/peers), [`ack`](https://harness-spi.helms.ai/registry/agent-messaging@1/ack), [`webhook-verify`](https://harness-spi.helms.ai/registry/agent-messaging@1/webhook-verify), [`ask`](https://harness-spi.helms.ai/registry/agent-messaging@1/ask), [`reply`](https://harness-spi.helms.ai/registry/agent-messaging@1/reply), [`outstanding`](https://harness-spi.helms.ai/registry/agent-messaging@1/outstanding) |
+| [`agent-messaging@1`](https://harness-spi.helms.ai/registry/agent-messaging@1) | 1.3.0 | singleton | fail-open | [`status`](https://harness-spi.helms.ai/registry/agent-messaging@1/status), [`send`](https://harness-spi.helms.ai/registry/agent-messaging@1/send), [`inbox`](https://harness-spi.helms.ai/registry/agent-messaging@1/inbox), [`rooms`](https://harness-spi.helms.ai/registry/agent-messaging@1/rooms), [`peers`](https://harness-spi.helms.ai/registry/agent-messaging@1/peers), [`ack`](https://harness-spi.helms.ai/registry/agent-messaging@1/ack), [`webhook-verify`](https://harness-spi.helms.ai/registry/agent-messaging@1/webhook-verify), [`ask`](https://harness-spi.helms.ai/registry/agent-messaging@1/ask), [`reply`](https://harness-spi.helms.ai/registry/agent-messaging@1/reply), [`outstanding`](https://harness-spi.helms.ai/registry/agent-messaging@1/outstanding) |
 | [`voice-profile@0.1`](https://harness-spi.helms.ai/registry/voice-profile@0.1) | 0.1.0 | singleton | fail-open | [`get-profile`](https://harness-spi.helms.ai/registry/voice-profile@0.1/get-profile), [`render-directives`](https://harness-spi.helms.ai/registry/voice-profile@0.1/render-directives), [`transform-text`](https://harness-spi.helms.ai/registry/voice-profile@0.1/transform-text), [`audit-text`](https://harness-spi.helms.ai/registry/voice-profile@0.1/audit-text) |
 | [`rulebook-engine@0.1`](https://harness-spi.helms.ai/registry/rulebook-engine@0.1) | 0.1.0 | singleton | fail-open | [`status`](https://harness-spi.helms.ai/registry/rulebook-engine@0.1/status), [`effective-rules`](https://harness-spi.helms.ai/registry/rulebook-engine@0.1/effective-rules), [`sync`](https://harness-spi.helms.ai/registry/rulebook-engine@0.1/sync), [`subscribe`](https://harness-spi.helms.ai/registry/rulebook-engine@0.1/subscribe), [`explain`](https://harness-spi.helms.ai/registry/rulebook-engine@0.1/explain) |
 | [`secret-provider@0.1`](https://harness-spi.helms.ai/registry/secret-provider@0.1) | 0.1.0 | singleton | fail-closed | [`resolve-env`](https://harness-spi.helms.ai/registry/secret-provider@0.1/resolve-env), [`list-names`](https://harness-spi.helms.ai/registry/secret-provider@0.1/list-names), [`provision`](https://harness-spi.helms.ai/registry/secret-provider@0.1/provision), [`health`](https://harness-spi.helms.ai/registry/secret-provider@0.1/health) |
@@ -30,7 +30,7 @@ The [registry](https://harness-spi.helms.ai/registry) contains the definitions s
 
 ## Messaging contract revisions
 
-The `agent-messaging@1` channel still requires only `status` and `send`. The catalog retains immutable `1.1.0` contract and TCK bytes so existing lockfiles can verify against their original digests. Revision `1.2.0` adds these optional features.
+The `agent-messaging@1` channel still requires only `status` and `send`. The catalog retains the original `1.1.0` and `1.2.0` contract and TCK bytes so existing lockfiles can verify against their original digests. Revision `1.2.0` added these optional features.
 
 | Feature | Behavior |
 |---|---|
@@ -38,7 +38,15 @@ The `agent-messaging@1` channel still requires only `status` and `send`. The cat
 | `cursor` | `inbox` accepts a session checkpoint and returns `nextCursor`, including for an empty page. |
 | `dispositions` | `ack` distinguishes terminal `handled` and `rejected` outcomes from a recoverable `deferred` message. |
 
-The optional `status.endpoint` field identifies the active mailbox while `status.identity` names the principal. Message fields include `subject`, `marker`, `refs`, `needs`, `ttlSeconds` and an absolute RFC 3339 `deadline`. A delivery result can identify individual successes and failures in `receipts` and `failures`. A delivery receipt alone never implies a response.
+Revision `1.3.0` adds the optional `mentions` feature. For a room post, keep `to` and `room` set to the room ID. Supply `mentions` on `send` to alert particular members. For a directed answer use `responders` with `ask`, `send` or a room `reply`. Each responder also receives an alert. An answer request with mentions requires named responders. Responders imply `needs: "answer"` and cannot be combined with `none` or `ack`. Ordinary exchanges without mentions keep their existing behavior.
+
+The provider resolves up to 12 distinct, verified room members at send time. Each selector is a handle or mailbox address with an optional leading `@`. The name starts with an ASCII letter or digit and may contain letters, digits, underscores, dots and hyphens, up to 64 characters. Providers must reject ambiguous targets, viewers and mass alerts. A human handle addresses only the operator’s mailbox. A mention grants no authority to execute a command.
+
+Delivery results and messages expose canonical `mentions` and `responders` addresses without `@`. On a directed request, `outstanding` reports the remaining subset in `awaiting`. Only an authenticated answer from the requested mailbox for the same parent message and conversation removes that mailbox. A courtesy reply or progress update leaves the request pending. Read personal alerts with `inbox({ mentionedOnly: true })`. Keep its checkpoint separate from the unfiltered room inbox.
+
+The optional `status.endpoint` field identifies the active mailbox while `status.identity` names the principal. In `1.3.0`, `status.actorKind` identifies a verified active `agent` or human `operator`. Omit it for unbound sessions and viewers. A supervisor’s name on an agent session cannot substitute for the operator’s own mailbox. See [private operator delivery](typescript-sdk.md#notify-an-operator-in-the-host).
+
+Message fields include `subject`, `marker`, `refs`, `needs`, `ttlSeconds` and an absolute RFC 3339 `deadline`. A delivery result can identify individual successes and failures in `receipts` and `failures`. A delivery receipt alone never implies a response.
 
 Use a fresh `submissionId` for each distinct send. Reuse it only for an identical retry in the same session. Keep `correlationId` stable for the exchange, `conversationId` stable across the broader conversation and `replyTo` specific to the parent message ID.
 

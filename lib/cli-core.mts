@@ -1755,7 +1755,7 @@ export async function runCliAction(
         }).inject(channel, {
           id: 'inline-mock',
           contractVersion: contractSpec?.version || '1.0.0',
-          features: [op],
+          features: contractSpec?.features?.optional?.includes('mentions') ? [op, 'mentions'] : [op],
           invoke: () => args.mockResult,
         });
         const out = await mockContainer.invokeSingleton(channel, op, params);

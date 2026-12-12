@@ -732,6 +732,7 @@ export interface ContractJsonSchema {
   readonly properties?: Record<string, ContractJsonSchema>;
   readonly required?: readonly string[];
   readonly items?: ContractJsonSchema;
+  readonly maxItems?: number;
   readonly additionalProperties?: boolean | ContractJsonSchema;
   readonly oneOf?: readonly ContractJsonSchema[];
   readonly anyOf?: readonly ContractJsonSchema[];

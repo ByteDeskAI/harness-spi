@@ -228,7 +228,7 @@ export interface ContextProviderV1
 
 export type ContextProviderV1ErrorCode = 'INVALID_PARAMS' | 'UNAVAILABLE';
 
-// === agent-messaging@1 (v1.2.0) ===
+// === agent-messaging@1 (v1.3.0) ===
 
 export interface AgentMessage {
   readonly id?: string;
@@ -252,6 +252,12 @@ export interface AgentMessage {
   /** Absolute RFC 3339 deadline. */
   readonly deadline?: string;
   readonly disposition?: 'handled' | 'rejected' | 'deferred';
+  /** Canonical mailboxes alerted by this post, including responders. */
+  readonly mentions?: string[];
+  /** Canonical mailboxes asked to answer this post. */
+  readonly responders?: string[];
+  /** Responders still pending on a directed outstanding request. */
+  readonly awaiting?: string[];
   readonly [key: string]: unknown;
 }
 
@@ -282,6 +288,8 @@ export interface AgentMessagingV1StatusResult {
   readonly transport?: string;
   /** Resolved mailbox address for this session. */
   readonly endpoint?: string;
+  /** Verified role of the active mailbox. Omit for viewers or unbound sessions. */
+  readonly actorKind?: 'agent' | 'operator';
 }
 
 export interface AgentMessagingV1SendParams {
@@ -302,6 +310,10 @@ export interface AgentMessagingV1SendParams {
   readonly ttlSeconds?: number;
   /** Absolute RFC 3339 deadline. */
   readonly deadline?: string;
+  /** Room members to alert by handle or address. Requires mentions. */
+  readonly mentions?: string[];
+  /** Members expected to answer. Also alerts them. Requires mentions. */
+  readonly responders?: string[];
 }
 
 export interface AgentMessagingV1SendResult {
@@ -309,12 +321,18 @@ export interface AgentMessagingV1SendResult {
   readonly messageId?: string | null;
   readonly failures?: string[];
   readonly receipts?: string[];
+  /** Canonical mailboxes alerted by this post, including responders. */
+  readonly mentions?: string[];
+  /** Canonical mailboxes asked to answer this post. */
+  readonly responders?: string[];
 }
 
 export interface AgentMessagingV1InboxParams {
   readonly limit?: number;
   /** Opaque checkpoint for this session only. */
   readonly cursor?: string;
+  /** Only posts alerting this mailbox. Requires mentions. Keep a separate cursor per filter. */
+  readonly mentionedOnly?: boolean;
 }
 
 export interface AgentMessagingV1InboxResult {
@@ -394,6 +412,10 @@ export interface AgentMessagingV1AskParams {
   readonly ttlSeconds?: number;
   /** Absolute RFC 3339 deadline. */
   readonly deadline?: string;
+  /** Room members to alert by handle or address. Requires mentions. */
+  readonly mentions?: string[];
+  /** Members expected to answer. Also alerts them. Requires mentions. */
+  readonly responders?: string[];
 }
 
 export interface AgentMessagingV1AskResult {
@@ -401,6 +423,10 @@ export interface AgentMessagingV1AskResult {
   readonly messageId?: string | null;
   readonly failures?: string[];
   readonly receipts?: string[];
+  /** Canonical mailboxes alerted by this post, including responders. */
+  readonly mentions?: string[];
+  /** Canonical mailboxes asked to answer this post. */
+  readonly responders?: string[];
 }
 
 export interface AgentMessagingV1ReplyParams {
@@ -421,6 +447,10 @@ export interface AgentMessagingV1ReplyParams {
   readonly ttlSeconds?: number;
   /** Absolute RFC 3339 deadline. */
   readonly deadline?: string;
+  /** Room members to alert by handle or address. Requires mentions. */
+  readonly mentions?: string[];
+  /** Members expected to answer. Also alerts them. Requires mentions. */
+  readonly responders?: string[];
 }
 
 export interface AgentMessagingV1ReplyResult {
@@ -428,6 +458,10 @@ export interface AgentMessagingV1ReplyResult {
   readonly messageId?: string | null;
   readonly failures?: string[];
   readonly receipts?: string[];
+  /** Canonical mailboxes alerted by this post, including responders. */
+  readonly mentions?: string[];
+  /** Canonical mailboxes asked to answer this post. */
+  readonly responders?: string[];
 }
 
 export interface AgentMessagingV1OutstandingResult {

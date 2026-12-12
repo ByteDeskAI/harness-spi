@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { buildBaseObjects } from './src/base-objects.mts';
 import { CONTRACTS } from './src/contracts.mts';
 import { messagingV110, messagingTckV110 } from './src/messaging-v110.mts';
+import { messagingV120, messagingTckV120 } from './src/messaging-v120.mts';
 import type { ContractSpecification, TckSuite } from '../lib/types.mts';
 import { PATTERNS } from './src/patterns.mts';
 import { SCHEMAS } from './src/schemas.mts';
@@ -24,6 +25,7 @@ interface PublishedRevision {
 
 // Never rewrite old contract or TCK bytes when a channel advances.
 const archivedRevisions: readonly PublishedRevision[] = [
+  { spec: messagingV120, suite: messagingTckV120 },
   { spec: messagingV110, suite: messagingTckV110 },
 ];
 

@@ -1,8 +1,32 @@
 // Contract-level delivery policy, shared by the hybrid router and warm worker pool.
 import crypto from 'node:crypto';
+import { satisfiesSemver } from './semver.mts';
 import type { IpcTransportConfig, ProviderDescriptor, SpiError, WireRequestEnvelope } from './types.mts';
 
 const messagingReads = new Set(['status', 'spi.ping', 'rooms', 'peers', 'inbox', 'outstanding', 'webhook-verify']);
+
+export interface MessagingCapabilities {
+  readonly contractVersion?: string | null;
+  readonly features?: readonly string[];
+}
+
+export function supportsMentions(provider: MessagingCapabilities): boolean {
+  return satisfiesSemver(provider.contractVersion ?? '', '^1.3.0') && provider.features?.includes('mentions') === true;
+}
+
+export function requiresMentions(contract: string, params: unknown): boolean {
+  return contract === 'agent-messaging@1' && params !== null && typeof params === 'object'
+    && (('mentions' in params && params.mentions !== undefined)
+      || ('responders' in params && params.responders !== undefined)
+      || ('mentionedOnly' in params && params.mentionedOnly === true));
+}
+
+// Check the selected provider at dispatch. A second provider may have a
+// different mailbox. A legacy provider may silently ignore new fields.
+export function mentionFeatureError(contract: string, params: unknown, provider: MessagingCapabilities): SpiError | null {
+  if (!requiresMentions(contract, params) || supportsMentions(provider)) return null;
+  return { code: 'UNSUPPORTED_OP', message: 'The selected messaging provider does not support mentions' };
+}
 
 export function isMessagingWrite(contract: string, op: string): boolean {
   return contract === 'agent-messaging@1' && !messagingReads.has(op);

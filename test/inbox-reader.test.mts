@@ -20,15 +20,17 @@ test('reads from the supplied checkpoint and drains a backlog without a wake', a
   const reads: (string | undefined)[] = [];
   const commits: string[] = [];
   const reader = new InboxReader({
-    async readChanges({ cursor, limit } = {}) {
+    async readChanges({ cursor, limit, mentionedOnly } = {}) {
       reads.push(cursor);
       assert.equal(limit, 2);
+      assert.equal(mentionedOnly, true);
       return cursor === 'prior' ? page('first', 'm1', 'm2') : page('last', 'm3');
     },
-  }, { cursor: 'prior', limit: 2, async accept(batch) { commits.push(batch.nextCursor); } });
+  }, { cursor: 'prior', limit: 2, mentionedOnly: true, async accept(batch) { commits.push(batch.nextCursor); } });
   await reader.resume();
   assert.deepEqual(reads, ['prior', 'first']);
   assert.deepEqual(commits, ['first', 'last']);
+  assert.equal(reader.cursor, 'last');
 });
 
 test('a burst during processing requests one fresh read after the page commits', async () => {
@@ -66,6 +68,7 @@ test('preserves the previous checkpoint through read and acceptance failures', a
   });
   await assert.rejects(reader.resume(), /read failed/);
   await assert.rejects(reader.resume(), /save failed/);
+  assert.equal(reader.cursor, 'start');
   await reader.resume();
   await reader.resume();
   assert.deepEqual(reads, ['start', 'start', 'start', 'end']);

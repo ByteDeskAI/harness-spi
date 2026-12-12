@@ -2,7 +2,7 @@
 // Supports pluggable SpiTransport subclasses, SpiPipelineStrategy subclasses, SpiInvocationMiddleware,
 // 6-tier DI precedence, Option C SemVer contractRange filtering, and full explain() traces.
 import crypto from 'node:crypto';
-import { containsBinding, isMessagingWrite, requiresBoundSocket } from './invocation-policy.mts';
+import { containsBinding, isMessagingWrite, mentionFeatureError, requiresBoundSocket, requiresMentions } from './invocation-policy.mts';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -843,6 +843,8 @@ export class SpiContainer<TRegistry extends ContractRegistryMap<TRegistry> = Spi
     params: Record<string, unknown>,
   ): Promise<TransportInvokeResult<TResult>> {
     const { descriptor, file, permissions } = entry;
+    const error = mentionFeatureError(descriptor.contract, params, descriptor);
+    if (error) return { ok: false, notDispatched: true, error };
     const context: WireRequestContext = {
       caller: this.caller,
       workspace: this.workspaceRoot ? path.resolve(this.workspaceRoot) : null,
@@ -1162,6 +1164,8 @@ export class SpiContainer<TRegistry extends ContractRegistryMap<TRegistry> = Spi
 
     const coreExec = async (): Promise<ProviderInvokeOutcome<TResult>> => {
       if (candidate.kind === 'injected') {
+        const error = mentionFeatureError(contractId, params, candidate);
+        if (error) return { ok: false, provider: candidate.id, notDispatched: true, error };
         const started = Date.now();
         try {
           const result = (await candidate.invoke(op, params)) as TResult;
@@ -1238,7 +1242,7 @@ export class SpiContainer<TRegistry extends ContractRegistryMap<TRegistry> = Spi
           meta: res.meta || {},
         };
       }
-      if (failMode === 'fail-closed' || !fallback || isMessagingWrite(contractId, op)) {
+      if (failMode === 'fail-closed' || !fallback || isMessagingWrite(contractId, op) || requiresMentions(contractId, params)) {
         return { ok: false, provider: winner.id, tier: plan.tier, error: res.error };
       }
       const fb = await fallback(op, params, { reason: 'provider-error', error: res.error, failedProvider: winner.id });
@@ -1253,7 +1257,7 @@ export class SpiContainer<TRegistry extends ContractRegistryMap<TRegistry> = Spi
       };
     }
 
-    if (fallback) {
+    if (fallback && !requiresMentions(contractId, params)) {
       const fb = await fallback(op, params, { reason: 'no-provider' });
       return { ok: true, provider: 'builtin-fallback', tier: plan.tier, transport: 'builtin', result: fb };
     }
