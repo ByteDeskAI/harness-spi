@@ -1,4 +1,4 @@
-import { CodeBlock } from '@ryanhelms/ui';
+import { CodeBlock } from '@helms-ai/ui';
 import { artifacts } from 'virtual:harness-spi/atlas';
 import type { ReactElement } from 'react';
 import { Icon } from '../../atoms/Icon';

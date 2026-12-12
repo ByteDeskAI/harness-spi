@@ -6,8 +6,8 @@ status: stable
 tags: [website, deployment, template, okf, testing]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-12T18:52:58Z"
-stale_after: "2027-06-12T18:52:58Z"
+  at: "2026-12-12T20:25:00Z"
+stale_after: "2027-06-12T20:25:00Z"
 ---
 
 ## Build locally
@@ -35,9 +35,9 @@ The website uses a copy of the shared `plugin-site-template` inside `site/`. The
 
 | Responsibility | Source |
 | --- | --- |
-| Fonts, color, spacing and theme | `@ryanhelms/tokens` and `@ryanhelms/ui` |
-| Base layout, header, install console, releases and footer | `PluginSiteTemplate` and its components in `@ryanhelms/ui` |
-| Documentation viewer, graph, search scoring and compiler | `@ryanhelms/docs`, with OKF validation |
+| Fonts, color, spacing and theme | `@helms-ai/tokens` and `@helms-ai/ui` |
+| Base layout, header, install console, releases and footer | `PluginSiteTemplate` and its components in `@helms-ai/ui` |
+| Documentation viewer, graph, search scoring and compiler | `@helms-ai/docs`, with OKF validation |
 | Navigation, product details, install targets, quickstart and release history | `site/plugin.site.json` |
 | Documentation root, read-only mounts and deployment identity | `site/deploy.config.json` |
 | Site routing and search extensions | `site/src/templates/GuideSite.tsx`, `Shell.tsx` and `site/src/organisms/GuideSearch.tsx` |
@@ -77,7 +77,7 @@ Review `site/dist/version.json`, `docs.json`, `docs-index.json`, `docs-data/` an
 
 ## Deployment boundary
 
-Use [Helms-AI/harness-spi](https://github.com/Helms-AI/harness-spi) as the repository in both `site/plugin.site.json` and `site/deploy.config.json`. The shared packages still use the `@ryanhelms` scope.
+Use [Helms-AI/harness-spi](https://github.com/Helms-AI/harness-spi) as the repository in both `site/plugin.site.json` and `site/deploy.config.json`. The shared packages use the `@helms-ai` scope.
 
 The local `deploy-site.yml` validates pull requests and handles deployment on main pushes or manual dispatch. It builds with the shared packages and tags the Worker with the release and short commit. Optional seeding is a separate authenticated step. The registry’s D1, R2, Vectorize and AI bindings, migrations and scheduled synchronization are specific to this site. See [catalog operations](../workflows/operations.md) before changing any of them.
 

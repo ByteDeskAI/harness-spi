@@ -1,4 +1,4 @@
-import { CodeBlock } from '@ryanhelms/ui';
+import { CodeBlock } from '@helms-ai/ui';
 import type { ReactElement } from 'react';
 import { envelope, suiteFor } from '../catalog';
 import { Models, SchemaPanel, type ContractProps } from '../molecules/SchemaPanel';

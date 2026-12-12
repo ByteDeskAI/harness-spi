@@ -102,12 +102,12 @@ jobs:
         run: |
           if [ -f package-lock.json ]; then
             npm ci --no-audit --no-fund || {
-              echo "::error::npm ci failed. If @ryanhelms/* returned 403 read_package, provision PACKAGES_READ_TOKEN from ryanhelms/plugin-deploy-vault (run: npm run setup:github) or grant Actions read access on the package."
+              echo "::error::npm ci failed. If @helms-ai/* returned 403 read_package, provision PACKAGES_READ_TOKEN from Helms-AI/plugin-deploy-vault (run: npm run setup:github) or grant Actions read access on the package."
               exit 1
             }
           else
             npm install --no-audit --no-fund || {
-              echo "::error::npm install failed. If @ryanhelms/* returned 403 read_package, provision PACKAGES_READ_TOKEN from ryanhelms/plugin-deploy-vault (run: npm run setup:github) or grant Actions read access on the package."
+              echo "::error::npm install failed. If @helms-ai/* returned 403 read_package, provision PACKAGES_READ_TOKEN from Helms-AI/plugin-deploy-vault (run: npm run setup:github) or grant Actions read access on the package."
               exit 1
             }
           fi
@@ -197,7 +197,7 @@ jobs:
           [ -z "$CF_TOKEN" ] && MISSING+=("CLOUDFLARE_API_TOKEN")
           [ -z "$CF_ACCOUNT" ] && MISSING+=("CLOUDFLARE_ACCOUNT_ID")
           if [ "\${#MISSING[@]}" -gt 0 ]; then
-            echo "::error::Missing Cloudflare secret(s): \${MISSING[*]}. Run 'npm run setup:github' locally or dispatch 'provision-repo.yml' in ryanhelms/plugin-deploy-vault for $GITHUB_REPOSITORY."
+            echo "::error::Missing Cloudflare secret(s): \${MISSING[*]}. Run 'npm run setup:github' locally or dispatch 'provision-repo.yml' in Helms-AI/plugin-deploy-vault for $GITHUB_REPOSITORY."
             exit 1
           fi
 
@@ -232,7 +232,7 @@ export function renderLocalSyncDepsWorkflow({
                 exec node scripts/verify-site-template.mjs "$dir"
               fi` : '';
 
-  return `# Self-contained local workflow that automatically updates @ryanhelms/* org packages
+  return `# Self-contained local workflow that automatically updates @helms-ai/* org packages
 # on package notifications, on the daily schedule, or by manual dispatch.
 name: sync-ryanhelms-deps
 
@@ -269,13 +269,13 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Check for newer @ryanhelms/* packages
+      - name: Check for newer @helms-ai/* packages
         id: check
         env:
           NODE_AUTH_TOKEN: \${{ secrets.PACKAGES_READ_TOKEN || github.token }}
         run: |
-          node "${scriptPath}" --dirs "$SYNC_DIRS" --scope "@ryanhelms" --github-output "$GITHUB_OUTPUT" || {
-            echo "::error::Failed querying @ryanhelms/* GitHub Packages. Provision PACKAGES_READ_TOKEN from ryanhelms/plugin-deploy-vault (run: npm run setup:github)."
+          node "${scriptPath}" --dirs "$SYNC_DIRS" --scope "@helms-ai" --github-output "$GITHUB_OUTPUT" || {
+            echo "::error::Failed querying @helms-ai/* GitHub Packages. Provision PACKAGES_READ_TOKEN from Helms-AI/plugin-deploy-vault (run: npm run setup:github)."
             exit 1
           }
 
@@ -326,7 +326,7 @@ jobs:
             if [ -f "$dir/package-lock.json" ]; then FILES+=("$dir/package-lock.json"); fi
           done
           git add -- "\${FILES[@]}"
-          git commit --only -m "chore(deps): sync @ryanhelms packages" -m "$SUMMARY" -- "\${FILES[@]}"
+          git commit --only -m "chore(deps): sync @helms-ai packages" -m "$SUMMARY" -- "\${FILES[@]}"
 
       # Pushes with GITHUB_TOKEN skip downstream push workflows, including deploy-site.
       - name: Push verified App updates or open a pull request
@@ -348,7 +348,7 @@ jobs:
           BRANCH="chore/sync-ryanhelms-deps"
           PREVIOUS=$(git ls-remote --heads origin "refs/heads/$BRANCH" | cut -f1)
           git push --force-with-lease="refs/heads/$BRANCH:$PREVIOUS" origin "HEAD:refs/heads/$BRANCH"
-          BODY=$(printf "Automatically updates @ryanhelms/* packages to their latest GitHub Packages versions: %s\\n\\nVerification outcome: \\\`%s\\\`." "$SUMMARY" "$VERIFY_OUTCOME")
+          BODY=$(printf "Automatically updates @helms-ai/* packages to their latest GitHub Packages versions: %s\\n\\nVerification outcome: \\\`%s\\\`." "$SUMMARY" "$VERIFY_OUTCOME")
           OPEN_PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
           if [ -n "$OPEN_PR" ]; then
             gh pr edit "$OPEN_PR" --body "$BODY"
@@ -357,7 +357,7 @@ jobs:
             gh pr create \\
               --base main \\
               --head "$BRANCH" \\
-              --title "chore(deps): sync @ryanhelms packages" \\
+              --title "chore(deps): sync @helms-ai packages" \\
               --body "$BODY"
           fi
 `;
@@ -381,9 +381,9 @@ export function renderDependabotConfig({ sitePath = '.', hasRootPackageJson = tr
     schedule:
       interval: daily
     groups:
-      ryanhelms-packages:
+      helms-ai-packages:
         patterns:
-          - "@ryanhelms/*"
+          - "@helms-ai/*"
     commit-message:
       prefix: "chore(deps)"`,
     )
@@ -545,14 +545,14 @@ export function configureDeploy({
       checkInCi: existingDeploy.rulebook?.checkInCi ?? true,
     },
     orgDeps: {
-      scope: '@ryanhelms',
+      scope: '@helms-ai',
       registry: 'https://npm.pkg.github.com',
       ...current?.orgDeps,
       dirs: resolvedDirs,
       commitMode: resolvedCommitMode,
     },
     vault: current?.vault ?? {
-      repository: existingDeploy.vault?.repository || 'ryanhelms/plugin-deploy-vault',
+      repository: existingDeploy.vault?.repository || 'Helms-AI/plugin-deploy-vault',
       file: existingDeploy.vault?.file || 'vault/deploy-secrets.enc.json',
       workflow: existingDeploy.vault?.workflow || 'provision-repo.yml',
     },

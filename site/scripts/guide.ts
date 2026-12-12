@@ -79,7 +79,7 @@ export function guidePlugin(site: string, meta: ResolvedVersionMeta): Plugin {
     resolveId(id, importer) {
       if (id === 'virtual:voice-examples') return '\0' + id;
       // Omit the shared package's default directory from shipped JS as well as the UI.
-      if (id === './fleet' && importer?.includes('/@ryanhelms/docs/src/')) return '\0empty-directory';
+      if (id === './fleet' && importer?.includes('/@helms-ai/docs/src/')) return '\0empty-directory';
     },
     async load(id) {
       if (id === '\0empty-directory') return 'export const HELMS_PLUGIN_FLEET = []';

@@ -1,4 +1,4 @@
-import { CodeBlock } from '@ryanhelms/ui';
+import { CodeBlock } from '@helms-ai/ui';
 import type { ReactElement } from 'react';
 import { Verify } from '../molecules/Commands';
 import { type Artifact, type Contract, type Kernel, type Suite } from '../types';

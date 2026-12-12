@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, type ReactElement } from 'react';
-import { docsHref, type DocsVirtualModule } from '@ryanhelms/docs';
+import { docsHref, type DocsVirtualModule } from '@helms-ai/docs';
 import docsBundle from 'virtual:plugin-docs';
 import siteConfig from '../plugin.site.json';
 import { GuideSite } from './templates/GuideSite';

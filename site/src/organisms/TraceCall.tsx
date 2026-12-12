@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { CodeBlock } from '@ryanhelms/ui';
+import { CodeBlock } from '@helms-ai/ui';
 import { fixtures } from 'virtual:voice-examples';
 import { Icon, type IconName } from '../atoms/Icon';
 import { consumerSnippet, type VoiceFixture } from '../voice';

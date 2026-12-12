@@ -1,6 +1,6 @@
 import { Example } from '../organisms/Example';
 import type { ReactElement } from 'react';
-import { LinkButton } from '@ryanhelms/ui';
+import { LinkButton } from '@helms-ai/ui';
 import type { PluginSiteConfig, PluginVersionMeta } from '../types';
 import { FlowDiagram } from '../organisms/FlowDiagram';
 import { Icon } from '../atoms/Icon';

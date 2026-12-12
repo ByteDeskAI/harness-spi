@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { CodeBlock } from '@ryanhelms/ui';
+import { CodeBlock } from '@helms-ai/ui';
 import { fixtures } from 'virtual:voice-examples';
 
 export function CompareVoices(): ReactElement {

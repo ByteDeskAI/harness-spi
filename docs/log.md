@@ -2,6 +2,7 @@
 
 ## 2026-12-12
 
+- Updated [package setup](reference/site-maintenance.md) to use the `@helms-ai` scope on GitHub Packages. Other dependencies continue to install from npm. Website provisioning now uses `Helms-AI/plugin-deploy-vault`.
 - [Version 0.9.1](reference/site-maintenance.md) — Updated the website links and deployment generator for Helms-AI/harness-spi.
 - Updated the [website configuration](reference/site-maintenance.md) to point to `Helms-AI/harness-spi` after the GitHub transfer.
 - Aligned the harness manifests with 0.9.0, linked the Codex MCP configuration and added a [packaged MCP handshake](reference/site-maintenance.md#check-the-marketplace-boundary) to the installation checks.

@@ -1,4 +1,4 @@
-import { CodeBlock } from '@ryanhelms/ui';
+import { CodeBlock } from '@helms-ai/ui';
 import type { ReactElement } from 'react';
 import type { ContractJsonSchema } from '../../../../lib/types.mts';
 import type { Contract } from '../types';

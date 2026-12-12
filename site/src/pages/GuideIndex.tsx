@@ -1,5 +1,5 @@
 import { type ReactElement } from 'react';
-import { CodeBlock, InstallConsole, ReleaseLedger } from '@ryanhelms/ui';
+import { CodeBlock, InstallConsole, ReleaseLedger } from '@helms-ai/ui';
 import { GuideLink, type Guide } from '../molecules/GuideLink';
 import type { HomeProps } from './Home';
 import { Icon } from '../atoms/Icon';
