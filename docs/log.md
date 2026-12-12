@@ -2,6 +2,7 @@
 
 ## 2026-12-12
 
+- Updated [site dependency sync](reference/site-maintenance.md) and its workflow generator to request a repository-scoped token from Helms AI Site Sync.
 - Updated [package setup](reference/site-maintenance.md) to use the `@helms-ai` scope on GitHub Packages. Other dependencies continue to install from npm. Website provisioning now uses `Helms-AI/plugin-deploy-vault`.
 - [Version 0.9.1](reference/site-maintenance.md) — Updated the website links and deployment generator for Helms-AI/harness-spi.
 - Updated the [website configuration](reference/site-maintenance.md) to point to `Helms-AI/harness-spi` after the GitHub transfer.

@@ -6,8 +6,8 @@ status: stable
 tags: [website, deployment, template, okf, testing]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-12T20:25:00Z"
-stale_after: "2027-06-12T20:25:00Z"
+  at: "2026-12-12T21:03:03Z"
+stale_after: "2027-06-12T21:03:03Z"
 ---
 
 ## Build locally
@@ -82,6 +82,8 @@ Use [Helms-AI/harness-spi](https://github.com/Helms-AI/harness-spi) as the repos
 The local `deploy-site.yml` validates pull requests and handles deployment on main pushes or manual dispatch. It builds with the shared packages and tags the Worker with the release and short commit. Optional seeding is a separate authenticated step. The registry’s D1, R2, Vectorize and AI bindings, migrations and scheduled synchronization are specific to this site. See [catalog operations](../workflows/operations.md) before changing any of them.
 
 Use the repository-local configurator for an existing custom Worker. Confirm that the diff retains the Worker entry point, bindings, seed target and workflow steps. Replacing the whole directory from a static template could lose those extensions.
+
+Helms AI Site Sync uses the `HELMS_SITE_APP_PRIVATE_KEY` Actions secret to request a token for this repository only. When adding a site, grant the repository access to both the app installation and the organization secret.
 
 The package sync job listens for `ryanhelms-package-published`, runs daily at 07:00 UTC and accepts manual dispatch. It refreshes lockfiles and runs type checks, tests and builds for updated directories. Direct pushes require successful verification and a GitHub App token so the push can trigger deployment. If verification or token creation fails, the workflow attempts a review pull request instead. Inspect the job log before merging. Only manifests and lockfiles in the affected directories are staged. Vendoring the runtime is a separate version-driven workflow.
 
