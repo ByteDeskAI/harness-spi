@@ -6,7 +6,7 @@
   "summary": "Harness SPI is an open Service Provider Interface for AI coding tools. Define a capability once, then discover, swap and verify local providers without changing your code.",
   "marketplace": "ryanhelms/marketplace",
   "marketplaceAlias": "ryanhelms",
-  "repository": "https://github.com/ryanhelms/harness-spi",
+  "repository": "https://github.com/Helms-AI/harness-spi",
   "license": "MIT",
   "customDomain": "harness-spi.helms.ai",
   "harnesses": [

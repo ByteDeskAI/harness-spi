@@ -6,8 +6,8 @@ status: stable
 tags: [website, deployment, template, okf, testing]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-12T18:35:00Z"
-stale_after: "2027-06-12T18:35:00Z"
+  at: "2026-12-12T18:52:58Z"
+stale_after: "2027-06-12T18:52:58Z"
 ---
 
 ## Build locally
@@ -76,6 +76,8 @@ npm --prefix site run build
 Review `site/dist/version.json`, `docs.json`, `docs-index.json`, `docs-data/` and both `llms` text files. Do not commit build outputs. The version resolver prefers the CI override, then the plugin manifest, site manifest and site package. Keep the website release aligned with the plugin.
 
 ## Deployment boundary
+
+Use [Helms-AI/harness-spi](https://github.com/Helms-AI/harness-spi) as the repository in both `site/plugin.site.json` and `site/deploy.config.json`. The shared packages still use the `@ryanhelms` scope.
 
 The local `deploy-site.yml` validates pull requests and handles deployment on main pushes or manual dispatch. It builds with the shared packages and tags the Worker with the release and short commit. Optional seeding is a separate authenticated step. The registry’s D1, R2, Vectorize and AI bindings, migrations and scheduled synchronization are specific to this site. See [catalog operations](../workflows/operations.md) before changing any of them.
 
