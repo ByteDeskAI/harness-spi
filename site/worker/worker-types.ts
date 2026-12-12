@@ -97,6 +97,9 @@ export interface WorkerEnv {
   AI: AiLike;
   REGISTRY_ADMIN_TOKEN?: string;
   REGISTRY_ID?: string;
+  CONTRIBUTION_REPOSITORY?: string;
+  CONTRIBUTION_REPOSITORY_ID?: string;
+  CONTRIBUTION_NAMESPACE?: string;
   REGISTRY_NAME?: string;
   REGISTRY_BASE_URL?: string;
   EMBEDDING_MODEL?: string;

@@ -486,6 +486,9 @@ function createMockDb(): { db: D1DatabaseLike; state: MockDbState } {
       return { rows: [] };
     }
 
+    if (/^CREATE (?:UNIQUE )?(?:TABLE|INDEX) IF NOT EXISTS /.test(sql)) return { rows: [] };
+    if (sql.startsWith('SELECT kind, COUNT(*) AS cnt FROM catalog_items')) return { rows: [] };
+    if (sql.startsWith('SELECT COUNT(*) AS cnt FROM federated_domains')) return { rows: [{ cnt: 0 }] };
     throw new Error(`Unhandled mock SQL query: ${sql}`);
   };
 
@@ -964,6 +967,53 @@ describe('worker auth: GitHub PAT, OIDC RS256, tokens, rate limit, and domain ve
     expect(json.handle).toBe('acme-labs');
     expect(json.token.startsWith('hspi_')).toBe(true);
     expect(json.allowedPrefixes).toContain('@acme-labs/');
+  });
+
+  it('limits reviewed publishing to the configured repository, event, ref, audience and workflow', async () => {
+    const { env } = createMockEnv();
+    const keypair = await crypto.subtle.generateKey(
+      {
+        name: 'RSASSA-PKCS1-v1_5',
+        modulusLength: 2048,
+        publicExponent: new Uint8Array([1, 0, 1]),
+        hash: 'SHA-256',
+      },
+      true,
+      ['sign', 'verify'],
+    );
+    if (!('publicKey' in keypair)) throw new Error('Expected an RSA key pair');
+    const pubJwk = (await crypto.subtle.exportKey('jwk', keypair.publicKey)) as JsonWebKey & { kid?: string };
+    const kid = 'gh-actions-key-1';
+
+    const header = toBase64Url(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid }));
+
+    const host = 'https://harness-spi.helms.ai';
+    const repo = 'Helms-AI/harness-spi-community';
+    const config = { ...env, REGISTRY_BASE_URL: host, CONTRIBUTION_REPOSITORY: repo,
+      CONTRIBUTION_REPOSITORY_ID: '123', CONTRIBUTION_NAMESPACE: '@helms-ai/community-' };
+    const manifest = await worker.fetch(new Request(host + '/.well-known/harness-spi.json'), config);
+    expect(await manifest.json()).toMatchObject({ contributions: { namespace: config.CONTRIBUTION_NAMESPACE } });
+    const claims = { iss: 'https://token.actions.githubusercontent.com', aud: host + '/community',
+      exp: Math.floor(Date.now() / 1000) + 300, repository_owner: 'Helms-AI', repository: repo,
+      repository_id: '123', ref: 'refs/heads/main', event_name: 'push',
+      workflow_ref: repo + '/.github/workflows/publish.yml@refs/heads/main' };
+    const sign = async (override: Partial<typeof claims>): Promise<Request> => {
+      const data = header + '.' + toBase64Url(JSON.stringify({ ...claims, ...override }));
+      const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', keypair.privateKey, new TextEncoder().encode(data));
+      return new Request(host + '/api/v0.1/publish?check=workflow', { method: 'POST',
+        headers: { 'X-Registry-Workflow': data + '.' + toBase64Url(new Uint8Array(signature)) } });
+    };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ keys: [{ ...pubJwk, kid }] }));
+    const check = await worker.fetch(await sign({}), config);
+    expect(await check.json()).toMatchObject({ ok: true, trust: 'community', namespace: config.CONTRIBUTION_NAMESPACE });
+    for (const change of [{ repository_id: '321' }, { event_name: 'pull_request' }, { ref: 'refs/heads/test' },
+      { workflow_ref: 'other' }, { aud: host }, { repository: 'Other/clone' }]) {
+      expect((await worker.fetch(await sign(change), config)).status).toBe(401);
+    }
+    const signed = await sign({});
+    const publish = new Request(host + '/api/v0.1/publish', { headers: signed.headers, method: 'POST',
+      body: JSON.stringify({ contract: { id: '@helms-ai/community-demo@1' } }) });
+    expect((await worker.fetch(publish, config)).status).toBe(403);
   });
 
   it('verifies domain ownership via well-known and dns-txt and enforces rate limits', async () => {

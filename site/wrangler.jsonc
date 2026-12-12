@@ -45,6 +45,9 @@
     "crons": ["0 */6 * * *"]
   },
   "vars": {
+    "CONTRIBUTION_REPOSITORY": "Helms-AI/harness-spi-community",
+    "CONTRIBUTION_REPOSITORY_ID": "1494404393",
+    "CONTRIBUTION_NAMESPACE": "@helms-ai/community-",
     "REGISTRY_ID": "open-harness-spi",
     "REGISTRY_NAME": "Harness SPI Official Framework Catalog",
     "REGISTRY_BASE_URL": "https://harness-spi.helms.ai",
