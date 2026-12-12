@@ -100,13 +100,22 @@ export function lockRef(id: string, version: string): string {
   return id.slice(0, id.lastIndexOf('@')) + '@' + version;
 }
 
-export function envelope(contract: Contract, op: Operation): string {
-  return JSON.stringify({
+export interface RequestEnvelope {
+  readonly spi: Contract['spiVersion'];
+  readonly id: string;
+  readonly contract: string;
+  readonly contractVersion: string;
+  readonly op: string;
+  readonly params: Operation['params'];
+}
+
+export function envelope(contract: Contract, op: Operation): RequestEnvelope {
+  return {
     spi: contract.spiVersion,
     id: 'example-1',
     contract: contract.id,
     contractVersion: contract.version,
     op: op.id,
     params: op.params,
-  });
+  };
 }

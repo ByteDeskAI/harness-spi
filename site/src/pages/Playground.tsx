@@ -59,7 +59,7 @@ export function Playground({ path }: PlaygroundProps): ReactElement {
       {Tool ? <Tool /> : <p>Choose an example above.</p>}
       <p className="details-copy">
         Ready to generate code? Select a contract and language in the{' '}
-        <a href="/registry?kind=contracts">registry</a> and copy the versioned command.
+        <a href="/registry?kind=contracts">registry</a> and copy the prompt or versioned command.
       </p>
     </div>
   );

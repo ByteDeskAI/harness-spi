@@ -1,20 +1,25 @@
 import { useState, type ReactElement } from 'react';
-import { CodeBlock } from '@helms-ai/ui';
+import { CodeBlock, CommandExample } from '@helms-ai/ui';
 import { fixtures } from 'virtual:voice-examples';
 import { Icon, type IconName } from '../atoms/Icon';
+import { mcpExample } from '../mcpExample';
 import { consumerSnippet, type VoiceFixture } from '../voice';
 
-interface Step {
+interface TraceDetail {
   readonly title: string;
   readonly icon: IconName;
   readonly heading: string;
   readonly explanation: string;
   readonly code: string;
-  readonly language: 'json' | 'bash' | 'typescript';
   readonly label: string;
   readonly href: string;
   readonly link: string;
 }
+
+type Step = TraceDetail & (
+  | { readonly language: 'json' | 'typescript' }
+  | { readonly language: 'bash'; readonly harnessPrompt: string; readonly mcp: string }
+);
 
 function buildTrace(example: VoiceFixture): readonly Step[] {
   const ranked = [...example.samples].sort((a, b) => b.priority - a.priority);
@@ -37,9 +42,11 @@ function buildTrace(example: VoiceFixture): readonly Step[] {
       title: 'Resolution',
       icon: 'path',
       heading: 'Select one provider',
-      explanation: `In the clean quickstart, all four providers qualify. With no override, ${winner.id} wins by priority (${winner.priority}). Run explain to check the decision in your own shell.`,
-      label: 'In the quickstart shell',
+      explanation: `In the clean quickstart, all four providers qualify. With no override, ${winner.id} wins by priority (${winner.priority}). Ask your harness to check the decision in your own workspace.`,
+      label: 'Explain provider selection',
       language: 'bash',
+      harnessPrompt: 'Explain which provider Harness SPI would select for voice-profile@0.1 in my workspace and why. Leave the bindings unchanged.',
+      mcp: mcpExample('spi_explain', { contract: 'voice-profile@0.1' }),
       code: 'node scripts/harness-spi.mts explain voice-profile@0.1 --json',
       href: '/playground/resolution',
       link: 'Change a binding',
@@ -115,7 +122,16 @@ export function TraceCall(): ReactElement {
           <p>{step.explanation}</p>
           <a href={step.href}>{step.link} →</a>
         </div>
-        <CodeBlock key={step.title} language={step.language} label={step.label} code={step.code} />
+        {step.language === 'bash' ? (
+          <CommandExample
+            label={step.label}
+            harnessPrompt={step.harnessPrompt}
+            command={step.code}
+            mcp={step.mcp}
+          />
+        ) : (
+          <CodeBlock key={step.title} language={step.language} label={step.label} code={step.code} />
+        )}
       </div>
       <div className="pick-list">
         <button

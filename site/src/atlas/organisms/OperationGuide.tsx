@@ -1,5 +1,6 @@
-import { CodeBlock } from '@helms-ai/ui';
+import { CodeBlock, CommandExample } from '@helms-ai/ui';
 import type { ReactElement } from 'react';
+import { mcpExample } from '../../mcpExample';
 import { envelope, suiteFor } from '../catalog';
 import { Models, SchemaPanel, type ContractProps } from '../molecules/SchemaPanel';
 import { pathFor, type Operation } from '../types';
@@ -44,12 +45,13 @@ export function OperationGuide({ contract, operation: op }: OperationProps): Rea
           <a href="/docs/getting-started/quickstart">source checkout</a>. Validation runs without invoking a
           provider.
         </p>
-        <CodeBlock
-          language="bash"
+        <CommandExample
           label="Validate request"
-          code={
+          harnessPrompt={`Validate a Harness SPI ${contract.spiVersion} request with ID ${request.id} for ${contract.id} version ${contract.version}, operation ${op.id}. Use these parameters without calling a provider.\n${JSON.stringify(op.params)}`}
+          mcp={mcpExample('spi_validate_envelope', { kind: 'request', envelope: request })}
+          command={
             "node scripts/harness-spi.mts validate envelope --kind request --json-input '" +
-            request +
+            JSON.stringify(request) +
             "' --json"
           }
         />
@@ -60,10 +62,11 @@ export function OperationGuide({ contract, operation: op }: OperationProps): Rea
             values with isolated test inputs. Check the response, validation status and operation result
             separately.
           </p>
-          <CodeBlock
-            language="bash"
+          <CommandExample
             label="Invoke"
-            code={
+            harnessPrompt={`Use ${contract.id} in an isolated Harness SPI test environment. ${op.harnessPrompt}`}
+            mcp={mcpExample('spi_invoke', { contract: contract.id, op: op.id, params: op.params })}
+            command={
               'node scripts/harness-spi.mts invoke ' +
               contract.id +
               ' ' +

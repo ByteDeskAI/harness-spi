@@ -7,6 +7,7 @@ type Guides = {
     readonly summary: string;
     readonly guide: string;
     readonly inputs: { [Op in OperationNameOf<Core, K>]: OperationParamsOf<Core, K, Op> };
+    readonly prompts: { [Op in OperationNameOf<Core, K>]: string };
   };
 };
 export type SampleParams = { [K in keyof Core]: Guides[K]['inputs'][keyof Guides[K]['inputs']] }[keyof Core];
@@ -24,6 +25,12 @@ export const guides: Guides = {
       'get-harness': { id: 'sample-editor' },
       scan: { scope: 'project', repoRoot: '.' },
     },
+    prompts: {
+      detect: 'Find the coding harnesses installed on this machine.',
+      'resolve-homes': 'Show me the configuration directories for my harnesses.',
+      'get-harness': 'Look up the harness named sample-editor and show me its details.',
+      scan: 'Scan the current project for harness settings and configuration files.',
+    },
   },
   'policy-guard@1': {
     summary: 'Evaluate commands, network requests and file writes before allowing an action.',
@@ -34,18 +41,25 @@ export const guides: Guides = {
       'evaluate-network': { url: 'https://example.com', method: 'GET' },
       'evaluate-file-write': { path: 'docs/index.md' },
     },
+    prompts: {
+      'evaluate-command': 'Check whether policy allows git status here without running it.',
+      'evaluate-network': 'Check whether policy permits a GET request to https://example.com without sending it.',
+      'evaluate-file-write': 'Check whether policy permits editing docs/index.md without modifying the file.',
+    },
   },
   'harness-catalog@1': {
     summary: 'Collect declarative definitions of supported harnesses from multiple sources.',
     guide:
       'Use list-definitions to learn what a harness looks like. For actual installation status, call Harness Discovery. Decide how to handle overlapping definitions and report contributor failures separately.',
     inputs: { 'list-definitions': {} },
+    prompts: { 'list-definitions': 'List the available harness definitions from all catalog contributors.' },
   },
   'context-provider@1': {
     summary: 'Gather ranked context snippets from independent contributors.',
     guide:
       'Supply maxTokens to each contributor, then apply a shared budget after merging. Each call can return its own full allowance. Preserve source information so a consumer can explain why a snippet was retained.',
     inputs: { collect: { repoRoot: '.', maxTokens: 500 } },
+    prompts: { collect: 'Collect context for this repository with a limit of 500 tokens per contributor.' },
   },
   'agent-messaging@1': {
     summary: 'Inspect transport status and send structured messages to an agent or room.',
@@ -71,6 +85,18 @@ export const guides: Guides = {
       outstanding: {},
       'webhook-verify': { payload: '{"event":"ping"}', signature: 'example-signature' },
     },
+    prompts: {
+      status: 'Check whether the messaging transport is connected.',
+      send: 'Send “Review complete” to example-recipient using review-42 as the correlation ID.',
+      inbox: 'Show up to ten inbox messages that mention me.',
+      rooms: 'Show up to 20 rooms, excluding archived ones.',
+      peers: 'List up to ten peers who are online.',
+      ack: 'Mark message-42 as handled.',
+      ask: 'Ask the review room “Which version should I target?” Mention @reader and request an answer from @reviewer. Use correlation ID review-42 and submission ID question-42.',
+      reply: 'Reply to message-42 with “Use version 1.2.” and correlation ID review-42.',
+      outstanding: 'Which requests are still waiting for a reply?',
+      'webhook-verify': 'Check the signature example-signature against the webhook payload {"event":"ping"}.',
+    },
   },
   'voice-profile@0.1': {
     summary: 'Read style guidelines, generate writing instructions and transform or audit text.',
@@ -81,6 +107,12 @@ export const guides: Guides = {
       'render-directives': { audience: 'developer', channel: 'docs', task: 'Explain how to verify a build.' },
       'transform-text': { text: 'Prior to deployment, utilize the verification script.' },
       'audit-text': { text: 'Utilize the verification script prior to deployment.' },
+    },
+    prompts: {
+      'get-profile': 'Show the active writing style and readability targets.',
+      'render-directives': 'Create style instructions for developer documentation explaining how to verify a build.',
+      'transform-text': 'Rewrite “Prior to deployment, utilize the verification script.” in the active style.',
+      'audit-text': 'Check “Utilize the verification script prior to deployment.” against the active writing profile.',
     },
   },
   'rulebook-engine@0.1': {
@@ -94,6 +126,13 @@ export const guides: Guides = {
       subscribe: { source: 'example-rules', repoRoot: '.' },
       explain: { ruleId: 'strict-typing', repoRoot: '.' },
     },
+    prompts: {
+      status: 'Check the rule configuration and synchronization status of this repository.',
+      'effective-rules': 'Show the merged rules that apply in this repository.',
+      sync: 'Check the repository for rule changes without writing any files.',
+      subscribe: 'Subscribe this test repository to the example-rules source.',
+      explain: 'Explain where the strict-typing rule in this repository comes from.',
+    },
   },
   'secret-provider@0.1': {
     summary: 'Discover secret names and resolve a selected set of environment values.',
@@ -105,6 +144,12 @@ export const guides: Guides = {
       provision: { names: ['DEMO_TOKEN'], target: 'example', dryRun: true },
       health: { namespace: 'example' },
     },
+    prompts: {
+      'resolve-env': 'Resolve DEMO_TOKEN in the example namespace. Keep the value out of logs and chat.',
+      'list-names': 'List secret names starting with DEMO_ in the example namespace. Keep all values private.',
+      provision: 'Preview provisioning DEMO_TOKEN to the example target without making changes or revealing its value.',
+      health: 'Check the health of the example namespace without exposing secrets.',
+    },
   },
   'dlp-sanitizer@0.1': {
     summary: 'Scan payloads for sensitive data and apply redactions in sequence.',
@@ -113,6 +158,10 @@ export const guides: Guides = {
     inputs: {
       'scan-payload': { text: 'Sample input', direction: 'egress' },
       'redact-payload': { text: 'Sample input', replacement: '[REDACTED]', direction: 'egress' },
+    },
+    prompts: {
+      'scan-payload': 'Check the outgoing text “Sample input” for sensitive data.',
+      'redact-payload': 'Replace sensitive data in the outgoing text “Sample input” with [REDACTED].',
     },
   },
   'agent-invocation@0.1': {
@@ -130,6 +179,12 @@ export const guides: Guides = {
       },
       'list-sessions': { limit: 10 },
     },
+    prompts: {
+      'list-targets': 'List only the agent targets available now.',
+      'invoke-turn': 'Ask example-a to summarize changes in read-only mode.',
+      fanout: 'Ask example-a and example-b to summarize changes in read-only mode. Run up to two requests at once.',
+      'list-sessions': 'Show up to ten agent sessions.',
+    },
   },
   'plugin-lifecycle@0.1': {
     summary: 'Audit a repository and check deployment configuration, versions and vendored files.',
@@ -142,6 +197,14 @@ export const guides: Guides = {
       'configure-deploy': { repoRoot: '.', dryRun: true },
       'bump-version': { repoRoot: '.', version: '0.2.0', dryRun: true },
       vendor: { repoRoot: '.', checkOnly: true },
+    },
+    prompts: {
+      audit: 'Run a strict plugin audit of this checkout.',
+      scaffold: 'Create a starter plugin called sample-project in ./sample-project.',
+      'validate-deploy': 'Validate the deployment settings for the site directory in this repository.',
+      'configure-deploy': 'Preview the deployment configuration for this repository without writing changes.',
+      'bump-version': 'Preview changing this plugin to version 0.2.0 without modifying files.',
+      vendor: 'Check whether the vendored files match this checkout without rewriting them.',
     },
   },
 };

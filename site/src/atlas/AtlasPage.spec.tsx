@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { artifacts } from 'virtual:harness-spi/atlas';
@@ -78,12 +78,13 @@ describe('Core catalog', () => {
           validateOutputSchema(op.params, op.inputSchema, { models: item.models }),
           item.id + '/' + op.id,
         ).toEqual([]);
-        expect(JSON.parse(envelope(item, op))).toMatchObject({
+        expect(op.harnessPrompt.trim().length).toBeGreaterThan(10);
+        expect(envelope(item, op)).toMatchObject({
           op: op.id,
           contract: item.id,
           contractVersion: item.version,
         });
-        expect(envelope(item, op)).not.toContain("'");
+        expect(JSON.stringify(envelope(item, op))).not.toContain("'");
       }
     }
   });
@@ -94,6 +95,8 @@ describe('Core catalog', () => {
       window.history.replaceState({}, '', href);
       const html = renderToStaticMarkup(<AtlasPage />);
       expect(html, href).not.toContain('Entry unavailable');
+      expect(html, href).toContain('data-command-example="ask"');
+      expect(html, href).not.toContain('data-lang="bash"');
       expect(html.match(/<h1>/g), href).toHaveLength(1);
       for (const [, target] of html.matchAll(/href="(\/registry\/[^"]+)"/g)) {
         expect(target && links.has(target), href + ' → ' + target).toBe(true);
@@ -139,7 +142,12 @@ describe('Core catalog', () => {
     expect(screen.getByText(/lock generate --contracts harness-discovery@1\.0\.0/)).toBeInTheDocument();
     expect(lockRef('@example/audit@0.3', '0.3.4')).toBe('@example/audit@0.3.4');
     fireEvent.click(screen.getByRole('button', { name: 'Python' }));
-    expect(screen.getByText(/codegen harness-discovery@1 --version 1\.0\.0 --lang py/)).toBeInTheDocument();
+    expect(screen.getByText(/Generate Python bindings/)).toHaveTextContent('./generated/py');
+    const tabs = within(screen.getByRole('tablist', { name: 'Generate bindings in a new folder' }));
+    fireEvent.click(tabs.getByRole('tab', { name: 'CLI' }));
+    expect(screen.getByText(/codegen harness-discovery@1 --version 1\.0\.0 --lang py/)).toBeVisible();
+    fireEvent.click(tabs.getByRole('tab', { name: 'MCP' }));
+    expect(screen.getByText(/"name":"spi_codegen"/)).toHaveTextContent('"lang":"py","out":"./generated/py"');
   });
 
   it('resolves model references and links the corresponding test suite', () => {
@@ -150,12 +158,19 @@ describe('Core catalog', () => {
       'href',
       '/registry/tck/voice-profile@0.1',
     );
-    expect(screen.getByText(/validate envelope --kind request/)).toBeInTheDocument();
+    expect(screen.getByText(/without calling a provider/)).toHaveTextContent('voice-profile@0.1 version 0.1.0');
+    const tabs = within(screen.getByRole('tablist', { name: 'Validate request' }));
+    fireEvent.click(tabs.getByRole('tab', { name: 'CLI' }));
+    expect(screen.getByText(/validate envelope --kind request/)).toBeVisible();
+    fireEvent.click(tabs.getByRole('tab', { name: 'MCP' }));
+    expect(screen.getByText(/"name":"spi_validate_envelope"/)).toHaveTextContent('"op":"transform-text"');
+    fireEvent.click(screen.getByText('Invoke in a test environment'));
+    expect(screen.getByText(/Rewrite “Prior to deployment/)).toBeVisible();
   });
 
   it.each([
     ['/registry/base-objects/collection-extension', /base-objects get collection-extension --lang ts/],
-    ['/registry/tck/kernel-tck', /kernel-tck\.json/],
+    ['/registry/tck/kernel-tck', /curl -fsSL .*kernel-tck\.json/],
     ['/registry/patterns/singleton-di', /patterns get singleton-di/],
     ['/registry/templates/consumer', /templates get consumer/],
     ['/registry/schemas/bindings', /schemas get bindings/],

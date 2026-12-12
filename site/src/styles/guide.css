@@ -443,6 +443,7 @@
   border-color: var(--line-300);
 }
 .console-example {
+  container: voice-example / inline-size;
   display: grid;
   gap: var(--space-3);
   justify-items: start;
@@ -469,6 +470,31 @@
 .console-example a {
   font-size: var(--font-size-ui);
 }
+.console-example > details {
+  min-width: 0;
+  width: 100%;
+}
+.console-example summary {
+  cursor: pointer;
+  color: var(--accent-text);
+}
+.portal [data-command-example] [role='tablist'] {
+  flex-wrap: wrap;
+}
+@container voice-example (max-width: 410px) {
+  .console-example > [data-command-example] [role='tablist'] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+  }
+  .console-example > [data-command-example] [role='tablist'] [role='tab'] {
+    justify-content: center;
+    padding-inline: var(--space-1);
+    white-space: normal;
+    text-align: center;
+  }
+}
+.console-example > [data-command-example],
 .guide-band [data-lang],
 .tool [data-lang] {
   width: 100%;

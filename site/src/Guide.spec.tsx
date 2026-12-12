@@ -3,6 +3,7 @@ import { afterEach, expect, describe, it, vi } from 'vitest';
 import { App } from './App';
 import { Playground } from './pages/Playground';
 import docs from 'virtual:plugin-docs';
+import config from '../plugin.site.json';
 
 afterEach(() => {
   cleanup();
@@ -21,9 +22,35 @@ describe('Guide integration', () => {
     expect(screen.getByText(/A denial can stop/)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'BLUF' }));
     expect(screen.getByText(/^BOTTOM LINE:/)).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'TypeScript' }));
-    expect(screen.getByText(/HARNESS_SPI_BIND_VOICE_PROFILE/)).toBeVisible();
+    const tabs = within(screen.getByRole('tablist', { name: 'Transform text' }));
+    expect(tabs.getByRole('tab', { name: 'Ask your harness' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText(/Use Harness SPI’s executive-bluf/)).toBeVisible();
+    fireEvent.click(tabs.getByRole('tab', { name: 'CLI' }));
+    expect(screen.getByText(/--provider executive-bluf/)).toBeVisible();
+    fireEvent.click(tabs.getByRole('tab', { name: 'MCP' }));
+    expect(screen.getByText(/"name":"spi_invoke"/)).toHaveTextContent('"provider":"executive-bluf"');
+    fireEvent.click(tabs.getByRole('tab', { name: 'TypeScript' }));
+    expect(screen.getByText(/new HarnessSpiClient/)).toBeVisible();
+    fireEvent.click(screen.getByText('Run the TypeScript example'));
+    expect(screen.getByText(/Run try-voice.mts with Node using executive-bluf/)).toBeVisible();
+    const run = within(screen.getByRole('tablist', { name: 'Run with this provider' }));
+    fireEvent.click(run.getByRole('tab', { name: 'CLI' }));
+    expect(screen.getByText(/HARNESS_SPI_BIND_VOICE_PROFILE_V0_1=executive-bluf/)).toBeVisible();
     expect(network).not.toHaveBeenCalled();
+  });
+  it('includes every configured quickstart step in both source setup variants', () => {
+    window.history.replaceState(null, '', '/develop');
+    render(<App />);
+    const tabs = within(screen.getByRole('tablist', { name: 'Set up Harness SPI from source' }));
+    const prompt = screen.getByText(/Clone https:\/\/github.com\/Helms-AI\/harness-spi/);
+    expect(prompt).toBeVisible();
+    for (const step of config.quickstart) expect(prompt).toHaveTextContent(step.harnessPrompt);
+    fireEvent.click(tabs.getByRole('tab', { name: 'CLI' }));
+    const command = screen.getByText(/git clone https:\/\/github.com\/Helms-AI\/harness-spi/);
+    expect(command).toBeVisible();
+    for (const step of config.quickstart) {
+      expect(command).toHaveTextContent(step.command.replace(/\s+/g, ' '));
+    }
   });
   it('surfaces operation pages, tool anchors and developer concepts in one keyboard search', async () => {
     render(<App />);
@@ -61,7 +88,11 @@ describe('Guide integration', () => {
     render(<Playground path="/playground/trace" />);
     fireEvent.click(screen.getByRole('button', { name: 'Resolution' }));
     expect(screen.getByText(/wins by priority/)).toHaveTextContent('iso-24495-plain-english');
+    expect(screen.getByText(/Explain which provider Harness SPI/)).toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: 'CLI' }));
+    expect(screen.getByText(/explain voice-profile@0.1 --json/)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
+    expect(screen.queryByRole('tablist')).toBeNull();
     expect(screen.getByText(/"op": "transform-text"/)).toHaveTextContent('"id": "guide"');
     fireEvent.click(screen.getByRole('button', { name: 'Response' }));
     const response = screen.getByText(/"ok": true/);
@@ -82,8 +113,12 @@ describe('Guide integration', () => {
     expect(screen.getByText('Compatible')).toBeVisible();
     fireEvent.change(screen.getByLabelText('Provider version'), { target: { value: '0.2.0' } });
     expect(screen.getByText('Incompatible')).toBeVisible();
+    expect(screen.getByText(/provider version 0.2.0 matches channel/)).toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: 'CLI' }));
+    expect(screen.getByText(/semver check '0.2.0'/)).toBeVisible();
     fireEvent.change(screen.getByLabelText('Consumer range'), { target: { value: 'invalid' } });
     expect(screen.getByText(/Enter a valid exact/)).toBeVisible();
+    expect(screen.queryByRole('tablist')).toBeNull();
   });
   it('selects the highest available preference and falls through offline choices', () => {
     render(<Playground path="/playground/resolution" />);
@@ -97,6 +132,10 @@ describe('Guide integration', () => {
     render(<Playground path="/playground" />);
     fireEvent.click(screen.getByRole('button', { name: 'Instructions' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'ASD-STE100' }));
+    expect(screen.getByRole('tabpanel')).toHaveTextContent(/personnel.+asd-ste100/);
+    fireEvent.click(screen.getByRole('tab', { name: 'MCP' }));
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('"providers":["iso-24495-plain-english","asd-ste100","executive-bluf"]');
+    fireEvent.click(screen.getByRole('tab', { name: 'CLI' }));
     expect(
       screen.getByText(/--providers iso-24495-plain-english,asd-ste100,executive-bluf/),
     ).toHaveTextContent('personnel');
