@@ -68,7 +68,7 @@
     {
       "version": "0.9.0",
       "date": "2026-12-11",
-      "summary": "Build and serve a private registry, publish versioned contracts, verify domains, federate catalogs and pin contract revisions with workspace lockfiles."
+      "summary": "Build and serve a private registry, publish versioned contracts, verify domains, federate catalogs and pin contract revisions with workspace lockfiles. The Codex manifest points to the bundled MCP server and skills."
     },
     {
       "version": "0.8.0",

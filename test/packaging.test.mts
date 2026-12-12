@@ -21,6 +21,21 @@ test('the vendored plugin starts its CLI and messaging client without the checko
     execFileSync(process.execPath, args, { cwd, env, encoding: 'utf8', timeout: 15_000 });
 
   assert.match(run('scripts/harness-spi.mts', '--help'), /harness-spi invoke /);
+  const manifests = ['.claude-plugin/plugin.json', '.codex-plugin/plugin.json', '.antigravity-plugin/plugin.json', 'package.json', 'capabilities.json', 'plugin.json'];
+  const releases = manifests.map(file => {
+    const manifest: unknown = JSON.parse(fs.readFileSync(path.join(cwd, file), 'utf8'));
+    assert.ok(manifest && typeof manifest === 'object' && 'version' in manifest && typeof manifest.version === 'string');
+    return manifest.version;
+  });
+  assert.equal(new Set(releases).size, 1);
+  const request = [{ jsonrpc: '2.0', id: 1, method: 'initialize', params: {protocolVersion:'2025-11-25'} },
+    { jsonrpc: '2.0', id: 2, method: 'tools/list' }].map(entry => JSON.stringify(entry)).join('\n');
+  const replies = execFileSync(process.execPath, ['scripts/harness-spi.mts', 'mcp'], {
+    cwd, env, input: request + '\n', encoding: 'utf8', timeout: 15_000,
+  });
+  assert.match(replies, /"name":"spi_contract_get"/);
+  assert.match(replies, /"name":"spi_tck_verify"/);
+  assert.ok(replies.includes('"version":"' + releases[0] + '"'));
   // Resolve the public package export from the copied package. The injected
   // transport keeps the smoke test offline and independent of local providers.
   const output = run('--input-type=module', '--eval', `
