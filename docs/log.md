@@ -2,6 +2,7 @@
 
 ## 2026-12-12
 
+- Updated the [website configuration](reference/site-maintenance.md) to point to `Helms-AI/harness-spi` after the GitHub transfer.
 - Aligned the harness manifests with 0.9.0, linked the Codex MCP configuration and added a [packaged MCP handshake](reference/site-maintenance.md#check-the-marketplace-boundary) to the installation checks.
 
 - Added [optional room mentions in messaging 1.3.0](reference/contracts-and-registry.md#messaging-contract-revisions), named responders, personal inbox filters and a [three-session conformance test](reference/typescript-sdk.md#live-exchange-verification). Retained the original contract and test suite bytes for 1.1.0 and 1.2.0.
