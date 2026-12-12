@@ -2,6 +2,8 @@
 
 ## 2026-12-12
 
+- Aligned the harness manifests with 0.9.0, linked the Codex MCP configuration and added a [packaged MCP handshake](reference/site-maintenance.md#check-the-marketplace-boundary) to the installation checks.
+
 - Added [optional room mentions in messaging 1.3.0](reference/contracts-and-registry.md#messaging-contract-revisions), named responders, personal inbox filters and a [three-session conformance test](reference/typescript-sdk.md#live-exchange-verification). Retained the original contract and test suite bytes for 1.1.0 and 1.2.0.
 - Added a [host-only operator listener](reference/typescript-sdk.md#notify-an-operator-in-the-host) for a separately verified human session. A linked operator receives the full message by default and can choose metadata, counts or silence.
 - Added a [session inbox reader](reference/typescript-sdk.md#notifications-and-recovery) that combines concurrent wake notifications and advances its checkpoint only after the host accepts each page.
