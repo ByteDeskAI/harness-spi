@@ -1,6 +1,12 @@
-# Getting Started
+# Getting started
 
-## Guides
+## First steps
 
-- [Architecture Overview](overview.md) — Two-plane IoC/DI architecture, 6-tier resolution precedence, polyglot transports, and security boundaries
-- [Quickstart](quickstart.md) — Install the thin SDK + TCK plugin, search live contracts over HTTPS, launch Harness SPI Studio, and verify providers
+- [What is Harness SPI?](overview.md)
+- [Run your first local call](quickstart.md)
+
+## Learn the model
+
+- [Follow a call through Harness SPI](architecture.md)
+- [How provider selection works](resolution.md)
+- [Glossary and version guide](glossary.md)

@@ -1,27 +1,17 @@
-# Harness SPI — Open Service Provider Interface for AI Coding Harnesses
+# Harness SPI
 
-**Harness SPI** (`v0.2`) is a vendor-neutral, polyglot **Plugin-to-Plugin IoC / DI, Extension Point, Pipeline, IPC, and Typed Event** specification, AI-optimized Cloudflare edge registry (`https://harness-spi.helms.ai`), zero-dependency reference runtime with **Hybrid Compatibility-Epoch Channels (`@<major>` / `@0.<minor>`) + First-Class SemVer (`contractVersion` / `contractRange`)**, exact-revision TCK conformance runner, and SEP-1865 MCP Apps Studio.
+Harness SPI is an open Service Provider Interface for AI coding tools. Consumers request a capability by contract ID. A local container selects compatible providers, invokes them through a transport and returns a typed result or error. A separate catalog distributes versioned contracts, schemas and conformance tests.
 
-## Install
+Start with the [Harness SPI documentation](https://harness-spi.helms.ai/docs) or read the [overview](https://harness-spi.helms.ai/docs/getting-started/overview).
 
-```bash
-# Claude Code
-/plugin install harness-spi --marketplace ryanhelms/marketplace
+## Run a first example
 
-# OpenAI Codex
-codex plugin marketplace add https://github.com/ryanhelms/marketplace
+Use a full checkout with Git, Bash, npm and Node.js 22.18 or later. The [quickstart](https://harness-spi.helms.ai/docs/getting-started/quickstart) builds the catalog, registers four bundled text providers in a temporary home and compares two implementations of `transform-text`. The [Studio guide](https://harness-spi.helms.ai/docs/workflows/studio) explains how to connect a host over MCP.
 
-# Google Antigravity
-cp -R plugins/harness-spi ~/.gemini/config/plugins/harness-spi
-```
+## Explore the framework
 
-## Architecture
-
-- **Strict TypeScript SDK & Pluggable Client (`0.6.0`, zero runtime npm deps, Node `>=22.18`):** Generic `HarnessSpiClient<TRegistry>` & fluent `HarnessSpiClientBuilder`, open declaration-mergeable `SpiContractRegistry`, typed `SingletonPort` / `CollectionPort` / `PipelinePort`, abstract `SpiProviderBase` / `ExecProviderBase` / `StaticProviderBase` / `HybridProviderBase`, pluggable `SpiTransport`, `SpiPipelineStrategy`, `SpiInvocationMiddleware`, `SpiUriSchemeHandler`, `SpiValidationRule`, and immutable `SemverVersion` / `SemverRange` value objects.
-- **Standard Contracts & Pluggable AI Voice Reference Providers (`voice-profile@0.1`):** Ships 6 standard contracts (`harness-discovery@1`, `policy-guard@1`, `harness-catalog@1`, `context-provider@1`, `agent-messaging@1`, and `voice-profile@0.1`) plus 4 hot-swappable `ExecProviderBase<VoiceProfileV01>` reference voice implementations (`iso-24495-plain-english`, `asd-ste100`, `executive-bluf`, `w3c-coga-clear`) under `examples/voice-providers/`.
-- **Strict Contract-Bound Access Stack:** `MCP / MCP Apps → CLI subprocess (scripts/harness-spi.mts) → Authoritative Contract URI` *(every MCP tool executes the CLI directly; every contract/TCK retrieval resolves directly to its authoritative local `file://` / `local/*` or remote `https://` / `<domain>/*` / registry URI with `ETag` + SHA-256 verification)*.
-- **Full Validation, Playground & Framework Toolset (CLI + MCP):** `invoke` & `compare` (non-destructive implementation swapping + side-by-side output diffing + live schema checking in Studio's Playground tab), `contract resolve|validate|lint|diff|install-local|publish`, `validate descriptor|capabilities|envelope|bindings|plugin`, `schemas|patterns|templates|base-objects`, `semver check`, `config`, `explain`, `bind`, and exact-revision `verify`.
-- **AI-Optimized Edge Registry (`https://harness-spi.helms.ai`):** `/.well-known/harness-spi.json`, `/llms.txt`, `/openapi.json`, Hybrid Semantic (Vectorize v2 + Workers AI) + Lexical (D1 FTS5 BM25) RRF `/v0.1/search`, immutable R2 SemVer contract revisions, single-shot `/v0.1/bundle`, community publishing (`/api/v0.1/publish`), and federated domain sync (`/api/v0.1/federate`).
-- **Zero-Coupling End-User Runtime:** Plugins constructed from SDK base objects resolve contracts locally via `~/.config/harness-spi/` with zero runtime dependency on the `harness-spi` plugin.
-
-See [docs/reference/rfc-0001.md](docs/reference/rfc-0001.md) and [docs/reference/rfc-0002.md](docs/reference/rfc-0002.md) for the complete normative specifications.
+- [Developer guide](https://harness-spi.helms.ai/develop) and [SDK generation](https://harness-spi.helms.ai/docs/workflows/codegen) cover consumers, providers, transports and generated clients.
+- [Core registry](https://harness-spi.helms.ai/registry) lists contract operations, schemas, examples and tests.
+- [Playground](https://harness-spi.helms.ai/playground) illustrates provider selection, policy decisions and version compatibility.
+- [Reference](https://harness-spi.helms.ai/reference) covers the CLI, TypeScript SDK, MCP tools and registry HTTP API.
+- [RFC-0001](https://harness-spi.helms.ai/docs/reference/rfc-0001) and [RFC-0002](https://harness-spi.helms.ai/docs/reference/rfc-0002) describe the runtime and registry specifications.

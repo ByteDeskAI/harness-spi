@@ -1,5 +1,14 @@
 # Documentation Log
 
+## 2026-12-12
+
+- Adopted the shared Helms site layout, local fonts and theme checks. Documented how to preview package updates, compare the shared design files and verify deployment of a custom site.
+
+- Updated the Harness SPI guide with isolated first-call examples, generated client tutorials, Studio instructions, security guidance, diagnostic procedures and deployment checks.
+- Indexed all standard contracts, operations, CLI signatures and MCP tools. Updated the specifications and separated the core site catalog from live registry data.
+- Added an interactive call trace, routing diagrams, examples and combined search to the shared template integration. The documentation compiler now supplies the text files served by Static Assets. Reconfiguration preserves existing custom Worker settings.
+- Checked the install commands against the marketplace layout and documented how to diagnose missing modules in a packaged copy.
+
 ## 2026-12-11
 
 - Shipped the 10-part TypeScript framework performance, ergonomics, and polyglot codegen enhancement wave across `lib/`, `scripts/`, `catalog/`, and `test/`:

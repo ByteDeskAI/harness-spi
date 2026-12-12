@@ -39,7 +39,9 @@ function parseIpv4Octets(host: string): readonly [number, number, number, number
     if (!Number.isInteger(n) || n < 0 || n > 255) return null;
     octets.push(n);
   }
-  return [octets[0], octets[1], octets[2], octets[3]];
+  const [a, b, c, d] = octets;
+  if (a === undefined || b === undefined || c === undefined || d === undefined) return null;
+  return [a, b, c, d];
 }
 
 function isBlockedIpv4(octets: readonly [number, number, number, number]): boolean {
@@ -59,8 +61,7 @@ function parseIpv6Side(side: string): number[] | null {
   if (side === '') return [];
   const rawParts = side.split(':');
   const groups: number[] = [];
-  for (let i = 0; i < rawParts.length; i += 1) {
-    const part = rawParts[i];
+  for (const [i, part] of rawParts.entries()) {
     if (part.includes('.')) {
       if (i !== rawParts.length - 1) return null;
       const ipv4 = parseIpv4Octets(part);
@@ -96,6 +97,7 @@ function parseIpv6Hextets(bracketedHost: string): readonly number[] | null {
 }
 
 function isBlockedIpv6(groups: readonly number[]): boolean {
+  if (groups[0] === undefined || groups[6] === undefined || groups[7] === undefined) return true;
   const allZeroPrefix6 =
     groups[0] === 0 &&
     groups[1] === 0 &&

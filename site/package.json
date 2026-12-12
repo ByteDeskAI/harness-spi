@@ -9,6 +9,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "postbuild": "npm run check:reference && node scripts/check-guide.mts",
+    "check:reference": "node scripts/generate-reference.mts --check",
     "preview": "vite preview",
     "types:worker": "wrangler types worker-configuration.d.ts",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.worker.json --noEmit",

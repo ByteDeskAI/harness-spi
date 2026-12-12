@@ -5,8 +5,98 @@ import { describe, expect, it } from 'vitest';
 import { configureDeploy } from '../scripts/configure-deploy.mjs';
 import { setupGithubDeploy } from '../scripts/setup-github-deploy.mjs';
 import { parseDependabotSecretRefs, validateDeployConfig } from '../scripts/validate-deploy-config.mjs';
+import deploySettings from '../deploy.config.json';
+
+const workerFiles = [
+  'site/deploy.config.json', 'site/wrangler.jsonc', 'site/plugin.site.json', 'site/package.json', 'site/.npmrc',
+  'site/index.html', '.github/workflows/deploy-site.yml', '.github/workflows/sync-ryanhelms-deps.yml',
+  '.github/dependabot.yml', 'package.json', '.claude-plugin/plugin.json',
+] as const;
+
+interface WorkerFixture {
+  readonly siteDir: string;
+  readonly read: (relative: typeof workerFiles[number]) => string;
+  readonly snapshot: () => string[];
+}
+
+function withWorkerFixture(check: (fixture: WorkerFixture) => void): void {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'site-worker-config-'));
+  try {
+    for (const relative of workerFiles) {
+      const target = path.join(root, relative);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.copyFileSync(path.resolve(process.cwd(), '..', relative), target);
+    }
+    const siteDir = path.join(root, 'site');
+    const read: WorkerFixture['read'] = relative => fs.readFileSync(path.join(root, relative), 'utf8');
+    check({ siteDir, read, snapshot: () => workerFiles.map(read) });
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
 
 describe('Local deployment configuration and validation', () => {
+  it('preserves a configured Worker, docs, seeding, dependency automation and site metadata on rerun', () => {
+    withWorkerFixture(({ siteDir, read, snapshot }) => {
+      const before = snapshot();
+      expect(read('site/wrangler.jsonc')).toContain('"run_worker_first"');
+      expect(read('.github/workflows/deploy-site.yml')).toContain('seed-registry.mjs');
+      const sync = read('.github/workflows/sync-ryanhelms-deps.yml');
+      expect(sync).toContain(`SYNC_DIRS: "${deploySettings.orgDeps.dirs.join(',')}"`);
+      expect(sync).toContain(`COMMIT_MODE: "${deploySettings.orgDeps.commitMode}"`);
+      expect(sync).toContain('steps.verify.outcome');
+      const result = configureDeploy({ siteDir });
+      expect(result.ok).toBe(true);
+      expect(result.config.orgDeps).toEqual(deploySettings.orgDeps);
+      expect(result.filesUpdated).toEqual([]);
+      expect(snapshot()).toEqual(before);
+    });
+  });
+
+  it('only edits requested Worker settings and preserves custom workflow steps', () => {
+    withWorkerFixture(({ siteDir, read, snapshot }) => {
+      // An intentionally empty mount list must survive auto-detection on subsequent runs.
+      fs.mkdirSync(path.resolve(siteDir, '..', 'skills'));
+      const docs = { ...deploySettings.docs, mounts: [], ignorePaths: ['fixtures'] };
+      fs.writeFileSync(path.join(siteDir, 'deploy.config.json'), JSON.stringify({ ...deploySettings, docs }));
+      const before = snapshot();
+      const opts = {
+        siteDir, workerName: 'test-site', customDomain: 'docs.example.org',
+        orgDepDirs: ['.', 'site'], commitMode: 'pr',
+      };
+      const preview = configureDeploy({ ...opts, dryRun: true });
+      expect(preview.config.cloudflare.customDomain).toBe(opts.customDomain);
+      expect(snapshot()).toEqual(before);
+      const worker = read('site/wrangler.jsonc');
+      const deploy = read('.github/workflows/deploy-site.yml');
+      const sync = read('.github/workflows/sync-ryanhelms-deps.yml');
+      const result = configureDeploy(opts);
+      expect(result.ok).toBe(true);
+      expect(result.config).toMatchObject({ docs, orgDeps: { dirs: opts.orgDepDirs, commitMode: opts.commitMode } });
+      const { customDomain, workerName } = deploySettings.cloudflare;
+      expect(read('site/wrangler.jsonc')).toEqual(worker
+        .replace(`"name": "${workerName}"`, `"name": "${opts.workerName}"`)
+        .replace(`"pattern": "${customDomain}"`, `"pattern": "${opts.customDomain}"`)
+        .replace(`https://${customDomain}`, `https://${opts.customDomain}`));
+      expect(read('.github/workflows/deploy-site.yml')).toEqual(
+        deploy.replace(`https://${customDomain}`, `https://${opts.customDomain}`));
+      expect(read('.github/workflows/sync-ryanhelms-deps.yml')).toEqual(sync
+        .replace('SYNC_DIRS: "site"', 'SYNC_DIRS: ".,site"')
+        .replace('COMMIT_MODE: "direct"', 'COMMIT_MODE: "pr"'));
+      expect(configureDeploy({ siteDir }).filesUpdated).toEqual([]);
+    });
+  });
+
+  it('stops before partial writes if a custom Worker route cannot be updated safely', () => {
+    withWorkerFixture(({ siteDir, read, snapshot }) => {
+      fs.writeFileSync(path.join(siteDir, 'wrangler.jsonc'), read('site/wrangler.jsonc')
+        .replace('"pattern":', '"renamed":'));
+      const before = snapshot();
+      expect(() => configureDeploy({ siteDir, customDomain: 'docs.example.org' })).toThrow(/Cannot safely update/);
+      expect(snapshot()).toEqual(before);
+    });
+  });
+
   it('blocks unconfigured templated placeholders unless --allow-template is set', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'site-unconfigured-'));
     try {

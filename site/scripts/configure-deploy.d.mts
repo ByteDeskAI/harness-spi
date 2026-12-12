@@ -1,6 +1,6 @@
 import type { DeployValidationResult } from './validate-deploy-config.mjs';
 
-export function configureDeploy(opts?: {
+export interface ConfigureDeployOptions {
   siteDir?: string;
   repoRoot?: string;
   pluginPath?: string;
@@ -14,7 +14,9 @@ export function configureDeploy(opts?: {
   orgDepDirs?: string[];
   commitMode?: string;
   dryRun?: boolean;
-}): {
+}
+
+export interface ConfigureDeployResult {
   ok: boolean;
   dryRun: boolean;
   repoRoot: string;
@@ -25,13 +27,16 @@ export function configureDeploy(opts?: {
     repository: string;
     marketplace: string;
     cloudflare: { workerName: string; customDomain: string; compatibilityDate: string };
+    orgDeps: { scope: string; registry: string; dirs: string[]; commitMode: string };
     vault: { repository: string; file: string; workflow: string };
     requiredSecrets: string[];
     requiredDependabotSecrets: string[];
   };
   filesUpdated: string[];
   validation: DeployValidationResult | { ok: boolean; dryRun: boolean };
-};
+}
+
+export function configureDeploy(opts?: ConfigureDeployOptions): ConfigureDeployResult;
 
 export function renderLocalDeployWorkflow(opts?: { sitePath?: string; pluginPath?: string }): string;
 export function renderLocalSyncDepsWorkflow(opts?: {

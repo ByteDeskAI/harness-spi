@@ -1,0 +1,90 @@
+---
+type: Playbook
+title: "Build and maintain the website"
+description: "How the shared plugin website template, site-specific pages, documentation compiler and Worker deployment fit together."
+status: stable
+tags: [website, deployment, template, okf, testing]
+generated:
+  by: "process:harness-spi-guides"
+  at: "2026-12-12T16:17:00Z"
+stale_after: "2027-06-12T00:00:00Z"
+---
+
+## Build locally
+
+Use Node 24 to match CI. From the repository root, install site dependencies with read access to the scoped packages in GitHub Packages. Keep the read token in the environment. The Vite server renders the guides and registry without connecting to a live Worker.
+
+```bash
+npm --prefix site ci
+npm --prefix site run dev -- --host 127.0.0.1
+```
+
+## How a page reaches a reader
+
+```text
+plugin.site.json + release manifest → shared template → site pages
+docs/ + read-only skill mounts     → OKF compiler    → guides, graph and text
+catalog/src + bundled examples     → Vite adapters   → registry and playground
+                                                       ↓
+                                                site/dist assets
+                                                       ↓
+                                      Cloudflare Worker + Static Assets
+```
+
+The website uses a copy of the shared `plugin-site-template` inside `site/`. The template sets up the project. Package updates arrive through the local dependency workflow. They do not automatically replace repository-specific React pages, deployment scripts or workflows.
+
+| Responsibility | Source |
+| --- | --- |
+| Fonts, color, spacing and theme | `@ryanhelms/tokens` and `@ryanhelms/ui` |
+| Base layout, header, install console, releases and footer | `PluginSiteTemplate` and its components in `@ryanhelms/ui` |
+| Documentation viewer, graph, search scoring and compiler | `@ryanhelms/docs`, with OKF validation |
+| Navigation, product details, install targets, quickstart and release history | `site/plugin.site.json` |
+| Documentation root, read-only mounts and deployment identity | `site/deploy.config.json` |
+| Site routing and search extensions | `site/src/templates/GuideSite.tsx`, `Shell.tsx` and `site/src/organisms/GuideSearch.tsx` |
+| Interactive examples and release-specific catalog | `site/src/App.tsx`, `site/scripts/guide.ts`, `site/src/atlas/` and the bundled voice examples |
+| Worker entry point, bindings and asset routing | `site/wrangler.jsonc` and `site/worker/` |
+
+## Reuse the guide pattern
+
+1. Start with the standard template, local workflows, deployment validator and repository hooks. Keep the base template working with the original manifest shape. The optional `guide.navigation` field selects extended navigation here.
+2. Supply the template with a page renderer, navigation links and search entries. Keep domain data, diagrams, tools and example generators in the site adapter. Give each page an address that can be opened directly.
+3. Source prose from that repository’s own OKF concepts and mounted components. Turn off the default directory for isolated guides. Include only approved examples at build time. Avoid runtime discovery of private registrations and publishing activity.
+4. Promote reusable controls into the shared UI package and common page composition into the template. Update the scaffold copy along with the template. Compare the shared files in existing sites before adopting a template change.
+5. Test both the default template and the extended guide, direct links, keyboard navigation, narrow screens and both themes. Check compiled text, search data and browser assets for unintended references. Update the [contract index](contracts-and-registry.md) when shipping new definitions.
+
+## Update the shared design
+
+The Helms design system reaches the site through three versioned packages. In `site/src/main.tsx`, load the local font sheet, tokens, UI styles, documentation styles and `styles/site.css` in that order. Keep the font license imports with the entry point. The build bundles Space Grotesk, Geist and Geist Mono for offline use. Theme colors, focus indicators, typography and motion come from the shared tokens. Keep product illustrations and page layout in `styles/guide.css` and `atlas/atlas.css`.
+
+For a package release, check the proposed versions from the repository root with `npm --prefix site run sync:deps -- --dry-run`. A registry error stops the check before it writes manifests. For a local update, omit `--dry-run`, run `npm --prefix site install`, review the manifest and lockfile and run the checks below. Inspect both themes, keyboard focus, header wrapping and reduced motion.
+
+For changes to the shared layout itself, run `npm run sync:design -- --check ../harness-spi/site` from a sibling checkout of the canonical template. It compares the shared styles, shell, guide renderer, search and design tests. Use `--write` on a clean site checkout to apply eligible updates and review the diff. Reconcile package ranges and the entry point separately. The site's own routing, content, registry and Worker stay local.
+
+## Change and verify
+
+Use relative Markdown links and refresh concept metadata, folder indexes and `docs/log.md` together. The [CLI](cli-and-mcp.md) and [MCP tool directory](mcp-tools.md) are checked against code. Run `node site/scripts/generate-reference.mts` to refresh the generated directory when tool schemas change. Review CLI changes separately.
+
+```bash
+node site/scripts/generate-reference.mts --check
+node .rules/sync.mjs --check
+npm --prefix site run validate:deploy
+npm --prefix site run typecheck
+npm --prefix site test
+npm --prefix site run build
+```
+
+Review `site/dist/version.json`, `docs.json`, `docs-index.json`, `docs-data/` and both `llms` text files. Do not commit build outputs. The version resolver prefers the CI override, then the plugin manifest, site manifest and site package. Keep the website release aligned with the plugin.
+
+## Deployment boundary
+
+The local `deploy-site.yml` validates pull requests and handles deployment on main pushes or manual dispatch. It builds with the shared packages and tags the Worker with the release and short commit. Optional seeding is a separate authenticated step. The registry’s D1, R2, Vectorize and AI bindings, migrations and scheduled synchronization are specific to this site. See [catalog operations](../workflows/operations.md) before changing any of them.
+
+Use the repository-local configurator for an existing custom Worker. Confirm that the diff retains the Worker entry point, bindings, seed target and workflow steps. Replacing the whole directory from a static template could lose those extensions.
+
+The package sync job listens for `ryanhelms-package-published`, runs daily at 07:00 UTC and accepts manual dispatch. It refreshes lockfiles and runs type checks, tests and builds for updated directories. Direct pushes require successful verification and a GitHub App token so the push can trigger deployment. If verification or token creation fails, the workflow attempts a review pull request instead. Inspect the job log before merging. Only manifests and lockfiles in the affected directories are staged. Vendoring the runtime is a separate version-driven workflow.
+
+The static pages show the core catalog for the site build. The [HTTP service](http-api.md) can separately serve machine clients requesting published records. The browser guide, its search results and its full text are independent of those records.
+
+## Check the marketplace boundary
+
+The shared vendoring workflow uses `vendor.json` to copy files on plugin version changes. Website code and reference generators belong in `site/`, outside that list. A successful website deployment does not validate the published plugin. Before releasing, assemble the selected files in a temporary directory and run the packaged CLI with `--help`. Check [startup troubleshooting](../workflows/troubleshooting.md) if the source checkout works but the staged copy fails.

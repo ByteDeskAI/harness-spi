@@ -1,26 +1,46 @@
 ---
 type: Overview
-title: Harness SPI Architecture Overview
-description: Two-plane IoC/DI architecture, 6-tier resolution precedence, polyglot transports, and security boundaries for Harness SPI.
+title: "What is Harness SPI?"
+description: "Learn how a contract connects a caller to local implementations and when to choose one, several, or an ordered chain."
 status: stable
-tags: [overview, architecture, ioc, spi, mcp-apps]
+tags: [overview, spi, contracts, consumer, provider]
 generated:
-  by: harness-spi/0.1.0
-  at: "2026-12-11T10:35:00Z"
-stale_after: "2027-06-11T00:00:00Z"
+  by: "process:harness-spi-guides"
+  at: "2026-12-12T15:00:00Z"
+stale_after: "2027-06-12T00:00:00Z"
 ---
 
-# Harness SPI Architecture Overview
+Harness SPI is an open Service Provider Interface for AI coding harnesses. It lets a program ask for a capability by name, find compatible implementations on the machine and call them through a common interface.
 
-Harness SPI (*Open Service Provider Interface*) provides deterministic **Plugin-to-Plugin Inversion of Control (IoC) and Dependency Injection (DI)** across AI coding harnesses without LLM token overhead or tight coupling.
+Imagine a writing tool with two audiences. An operator needs concise instructions. A manager wants the conclusion first. With the same request to `voice-profile@0.1`, the caller can get either style. The caller knows the operation `transform-text` and its input and output. A binding chooses who handles the request.
 
-## Two-Plane Design
+## Four parts of a call
 
-1. **Plane 1 — AI-Optimized HTTP Registry & Thin SDK (`MCP -> CLI -> HTTP`):**
-   - Hosted at `https://harness-spi.helms.ai` on Cloudflare Workers + Static Assets + D1 FTS5 + R2 immutable SemVer storage + Vectorize v2 + Workers AI hybrid search.
-   - Exposes `/.well-known/harness-spi.json`, `/llms.txt`, `/openapi.json`, `/v0.1/search`, `/v0.1/bundle`, `/v0.1/feed.json`, and `/api/v0.1/{publish,federate}`.
-   - The installed `harness-spi` plugin is ultra-thin: it ships zero hardcoded contract libraries, caching verified HTTP artifacts by `ETag` + SHA-256 with automatic offline BM25 fallback and optional `file://` local mirrors.
-2. **Plane 2 — Zero-Dependency Local IoC Runtime (`~/.config/harness-spi/`):**
-   - Plugins constructed from SDK base objects resolve contracts locally via 6-tier precedence (`injected` → `env` → workspace ID-only `.harness-spi.json` → user `bindings.json` → auto-priority → built-in fallback).
-   - Supports `singleton`, `collection`, and `pipeline` cardinalities, 5 transports (`static`, `state`, `exec`, `ipc`, `injected` + `hybrid`), and contract-scoped CloudEvents with echo-loop suppression.
-   - End users never need the `harness-spi` SDK plugin installed just to run plugins built against Harness SPI contracts.
+| Part | Responsibility | Example |
+| --- | --- | --- |
+| Consumer | Asks for an operation and checks the result | Send the text to rewrite |
+| Contract | Describes allowed requests, responses, events and errors | `voice-profile@0.1` takes a `text` string for `transform-text` |
+| Container | Selects compatible local implementations and dispatches calls | Choose the highest priority healthy candidate |
+| Provider | Implements the requested operation | Return `transformedText` and readability metrics |
+
+A catalog publishes the definition. Registering a provider records how to reach a local implementation. Reading a contract from the catalog leaves the local provider list unchanged.
+
+## Which model fits?
+
+- **Singleton** selects one implementation. Use it when one answer is enough, as with a text rewrite.
+- **Collection** calls providers concurrently and returns successes and errors separately. Use it to gather contributions, then apply an overall size limit.
+- **Pipeline** applies a strategy to several stages. Use it for policy decisions or successive transformations. Require evidence that mandatory stages ran.
+- **Events** deliver notifications to local subscribers. They are separate from the three request models.
+
+SPI is useful where implementations can change, different languages must agree, or independent teams need a testable interface. A direct function call is simpler for a private helper with a single implementation. The application remains responsible for installing trusted code, managing processes, deciding what to do with results and persisting workflows.
+
+## Choose your route
+
+| I want to… | Start here | Continue with |
+| --- | --- | --- |
+| See a working example | [Run the quickstart](quickstart.md) | [Explain provider selection](resolution.md) |
+| Understand the design | [Follow a call](architecture.md) | [Look up a term](glossary.md) |
+| Build an integration | [Write a consumer](../workflows/consumer.md) | [Implement a provider](../workflows/provider.md) |
+| Work in another language | [Generate an SDK](../workflows/codegen.md) | [Inspect the contracts](../reference/contracts-and-registry.md) |
+| Design a contract | [Author and version a draft](../workflows/authoring-and-publishing.md) | [Operate a catalog](../workflows/operations.md) |
+| Investigate behavior | [Use Studio](../workflows/studio.md) | [Diagnose a failed call](../workflows/troubleshooting.md) |
