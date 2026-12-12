@@ -5,6 +5,8 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noEmit": true,
@@ -12,5 +14,5 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["worker-configuration.d.ts", "worker/**/*.ts"]
+  "include": ["worker-configuration.d.ts", "worker/**/*.ts", "src/worker-*.spec.ts"]
 }

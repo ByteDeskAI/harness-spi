@@ -1341,7 +1341,7 @@ export async function handleFederationRoute<TEnv extends FederationEnv>(
     if (request.method !== 'POST') {
       return jsonResponse(request, { ok: false, error: 'Method not allowed' }, 405);
     }
-    const domain = decodeURIComponent(syncMatch[1]).toLowerCase().replace(/\.+$/, '');
+    const domain = decodeURIComponent(syncMatch[1] ?? '').toLowerCase().replace(/\.+$/, '');
     if (!domain) {
       return jsonResponse(request, { ok: false, error: 'Invalid domain parameter' }, 400);
     }
@@ -1353,7 +1353,7 @@ export async function handleFederationRoute<TEnv extends FederationEnv>(
     if (request.method !== 'DELETE') {
       return jsonResponse(request, { ok: false, error: 'Method not allowed' }, 405);
     }
-    const domain = decodeURIComponent(domainMatch[1]).toLowerCase().replace(/\.+$/, '');
+    const domain = decodeURIComponent(domainMatch[1] ?? '').toLowerCase().replace(/\.+$/, '');
     if (!domain) {
       return jsonResponse(request, { ok: false, error: 'Invalid domain parameter' }, 400);
     }

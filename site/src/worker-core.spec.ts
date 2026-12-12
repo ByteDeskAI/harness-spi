@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import worker from '../worker/index';
 import { authenticatePublisher, checkRateLimit, handleAuthRoute } from '../worker/auth';
 import { handleLifecycleRoute } from '../worker/lifecycle';
 import {
@@ -600,6 +601,19 @@ function createMockEnv(): {
   return { env, state, r2, deletedVectorIds };
 }
 
+describe('Static guide routing', () => {
+  it.each(['/llms.txt', '/llms-full.txt', '/registry', '/docs.json'])('keeps %s independent of live records', async (path) => {
+    const { env } = createMockEnv();
+    const assets = vi.spyOn(env.ASSETS, 'fetch');
+    const db = vi.spyOn(env.DB, 'prepare');
+    const request = new Request('https://harness-spi.helms.ai' + path);
+    const response = await worker.fetch(request, env);
+    expect(await response.text()).toBe('ok');
+    expect(assets).toHaveBeenCalledWith(request);
+    expect(db).not.toHaveBeenCalled();
+  });
+});
+
 function toBase64Url(input: Uint8Array | string): string {
   const bytes = typeof input === 'string' ? new TextEncoder().encode(input) : input;
   let bin = '';
@@ -905,6 +919,7 @@ describe('worker auth: GitHub PAT, OIDC RS256, tokens, rate limit, and domain ve
       true,
       ['sign', 'verify'],
     );
+    if (!('publicKey' in keypair)) throw new Error('Expected an RSA key pair');
     const pubJwk = (await crypto.subtle.exportKey('jwk', keypair.publicKey)) as JsonWebKey & { kid?: string };
     const kid = 'gh-actions-key-1';
 

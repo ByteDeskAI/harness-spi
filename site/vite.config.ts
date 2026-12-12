@@ -1,3 +1,5 @@
+import { atlasPlugin } from './src/atlas/plugin';
+import { guidePlugin } from './scripts/guide';
 import fs from 'node:fs';
 import path from 'node:path';
 import react from '@vitejs/plugin-react';
@@ -31,8 +33,11 @@ function pluginVersionArtifactPlugin() {
 export default defineConfig({
   plugins: [
     react(),
+    atlasPlugin(),
+    guidePlugin(import.meta.dirname, versionMeta),
     pluginDocs({
       siteDir: import.meta.dirname,
+      inlineConcepts: false,
       pluginName: versionMeta.name,
       version: versionMeta.tag,
     }),
@@ -40,6 +45,16 @@ export default defineConfig({
   ],
   define: {
     __PLUGIN_META__: JSON.stringify(versionMeta),
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id: string): string | undefined {
+          // Reuse the framework bundle when only the guide or its search index changes.
+          if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react-runtime';
+        },
+      },
+    },
   },
   test: {
     environment: 'jsdom',

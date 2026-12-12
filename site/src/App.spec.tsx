@@ -1,3 +1,4 @@
+import config from '../plugin.site.json';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App';
@@ -22,7 +23,7 @@ describe('Plugin site template', () => {
     render(<App meta={TEST_META} />);
     const versionMatches = screen.getAllByText('v1.4.2');
     expect(versionMatches.length).toBeGreaterThanOrEqual(3);
-    expect(screen.getAllByText('abc1234').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('abc1234').length).toBeGreaterThanOrEqual(1);
   });
 
   it('exposes the Documentation link in the header and renders the OKF /docs browser', () => {
@@ -34,27 +35,26 @@ describe('Plugin site template', () => {
     expect(screen.getByRole('heading', { level: 1, name: /documentation/i })).toBeInTheDocument();
   });
 
-  it('exposes the native Registry header link, heroExtraAction, and renders /registry routes', () => {
-    const { unmount } = render(<App meta={TEST_META} />);
-    const nav = screen.getByRole('navigation', { name: 'Primary' });
-    const registryNavLink = within(nav).getByRole('link', { name: 'Registry' });
-    expect(registryNavLink).toHaveAttribute('href', '/registry');
-
-    const heroCta = screen.getByRole('link', { name: 'Explore Live Registry' });
-    expect(heroCta).toHaveAttribute('href', '/registry');
-
-    fireEvent.click(registryNavLink);
-    expect(window.location.pathname).toBe('/registry');
-    expect(screen.getByRole('heading', { level: 1, name: /harness spi registry/i })).toBeInTheDocument();
-
-    unmount();
-    window.history.replaceState(null, '', '/registry/federation');
+  it('links to the core registry without fetching published provider directories', async () => {
     render(<App meta={TEST_META} />);
-    expect(screen.getByRole('tab', { name: /Federated Domains/i })).toHaveAttribute('aria-selected', 'true');
+    const nav = screen.getByRole('navigation', { name: 'Primary' });
+    const registry = within(nav).getByRole('link', { name: 'Registry' });
+    expect(registry).toHaveAttribute('href', '/registry');
+    fireEvent.click(registry);
+    expect(window.location.pathname).toBe('/registry');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /harness spi registry/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Federated Domains/i)).not.toBeInTheDocument();
   });
 
-  it('switches harness install commands when selecting another tab', () => {
-    render(<App meta={TEST_META} />);
+  it('still supports a standard plugin.site.json without guide extensions', () => {
+    const { guide, ...standard } = config;
+    expect(guide.navigation).toHaveLength(4);
+    render(<App config={standard} meta={TEST_META} />);
+    expect(screen.getByRole('heading', { name: config.headline })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Read documentation' })).toHaveAttribute('href', '/docs');
+    expect(screen.queryByRole('link', { name: 'Registry' })).toBeNull();
     const codexTab = screen.getByRole('tab', { name: 'OpenAI Codex' });
     fireEvent.click(codexTab);
     expect(codexTab).toHaveAttribute('aria-selected', 'true');

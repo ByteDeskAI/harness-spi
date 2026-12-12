@@ -1,35 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
-import {
-  PluginSiteTemplate,
-  SiteFooter,
-  SiteHeader,
-  type SiteFooterLink,
-  type SiteNavLink,
-  type StatusBarItem,
-} from '@ryanhelms/ui';
-import {
-  DocsBrowser,
-  DocsSearchModal,
-  useDocsRouter,
-  type DocsVirtualModule,
-} from '@ryanhelms/docs';
+import { lazy, Suspense, useMemo, type ReactElement } from 'react';
+import { docsHref, type DocsVirtualModule } from '@ryanhelms/docs';
 import docsBundle from 'virtual:plugin-docs';
-import rawConfig from '../plugin.site.json';
-import { RegistryPage } from './registry/pages/RegistryPage';
-import type { RegistryTabId } from './registry/types';
+import siteConfig from '../plugin.site.json';
+import { GuideSite } from './templates/GuideSite';
+import { Home } from './pages/Home';
+import { Develop, Reference, Releases } from './pages/GuideIndex';
+import { searchEntries } from './atlas/search';
+import type { SearchEntry } from './organisms/GuideSearch';
 import type { PluginSiteConfig, PluginVersionMeta } from './types';
+import './styles/guide.css';
 
-const siteConfig = rawConfig as PluginSiteConfig;
-
-const FALLBACK_META: PluginVersionMeta = {
-  name: siteConfig.name,
-  version: siteConfig.version,
-  tag: `v${siteConfig.version}`,
-  commit: 'dev',
-  builtAt: '2026-12-10T00:00:00Z',
-  marketplace: siteConfig.marketplace,
-  source: 'plugin.site.json',
-};
+const Playground = lazy(async () => ({ default: (await import('./pages/Playground')).Playground }));
+const AtlasPage = lazy(async () => ({ default: (await import('./atlas/AtlasPage')).AtlasPage }));
 
 export interface AppProps {
   config?: PluginSiteConfig;
@@ -37,175 +19,83 @@ export interface AppProps {
   docs?: DocsVirtualModule;
 }
 
-function getInitialTheme(): 'dark' | 'light' {
-  if (typeof document === 'undefined') return 'dark';
-  return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
-}
+const pages: readonly SearchEntry[] = [
+  { title: 'Developer guide', detail: 'Learn, install and build', href: '/develop' },
+  { title: 'Knowledge graph', detail: 'Visualize related documentation', href: '/docs/graph' },
+  { title: 'Compare providers', detail: 'Voice examples in the playground', href: '/playground' },
+  {
+    title: 'Trace a call',
+    detail: 'From consumer through resolution to a request and response',
+    href: '/playground/trace',
+  },
+  {
+    title: 'Resolution playground',
+    detail: 'Trace six tiers of provider selection',
+    href: '/playground/resolution',
+  },
+  { title: 'Policy playground', detail: 'Trace a fail-fast-deny pipeline', href: '/playground/policy' },
+  { title: 'Compatibility playground', detail: 'Check SemVer ranges', href: '/playground/versions' },
+  { title: 'Release history', detail: 'Plugin versions and release notes', href: '/releases' },
+];
 
-function resolveRegistryTab(pathname: string): RegistryTabId {
-  const clean = pathname.replace(/\/+$/, '');
-  if (clean === '/registry/providers') return 'providers';
-  if (clean === '/registry/federation') return 'federation';
-  if (clean === '/registry/publish') return 'publish';
-  if (clean === '/registry/feed') return 'feed';
-  return 'catalog';
-}
-
-export function App({ config = siteConfig, meta, docs = docsBundle }: AppProps = {}) {
-  const versionMeta: PluginVersionMeta =
-    meta ?? (typeof __PLUGIN_META__ !== 'undefined' ? __PLUGIN_META__ : FALLBACK_META);
-
-  const { pathname, route, isDocs, navigate } = useDocsRouter();
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [theme, setTheme] = useState<'dark' | 'light'>(getInitialTheme);
-
-  const normalizedPath = pathname.replace(/\/+$/, '') || '/';
-  const isRegistry = normalizedPath === '/registry' || normalizedPath.startsWith('/registry/');
-  const registryTab = resolveRegistryTab(normalizedPath);
-
-  useEffect(() => {
-    if (!isRegistry) return;
-    document.documentElement.dataset.theme = theme;
-    document.title = `${config.displayName} Registry · ${versionMeta.tag}`;
-    try {
-      localStorage.setItem('helms-plugin-theme', theme);
-    } catch {
-      // Ignore private browsing storage restrictions
-    }
-  }, [isRegistry, theme, config.displayName, versionMeta.tag]);
-
-  // Support Cmd/Ctrl+K search shortcut even while browsing the landing page or registry
-  useEffect(() => {
-    if (isDocs) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setSearchOpen(true);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isDocs]);
-
-  const hasDocs = docs.manifest.conceptCount > 0;
-
-  const registryNavLinks: readonly SiteNavLink[] = useMemo(() => {
-    const links: SiteNavLink[] = [
-      { label: 'Overview', href: '/', active: false },
-      { label: 'Registry', href: '/registry', active: true },
+export function App({
+  config = siteConfig,
+  meta = __PLUGIN_META__,
+  docs = docsBundle,
+}: AppProps = {}): ReactElement {
+  const entries = useMemo(() => {
+    const methods =
+      docs.manifest.concepts
+        .find((c) => c.key === 'reference/mcp-tools')
+        ?.headings.filter((title) => /^spi_\w+$/.test(title)) ?? [];
+    return [
+      ...pages,
+      ...searchEntries,
+      ...methods.map((title) => ({
+        title,
+        detail: 'MCP tool · parameters and visibility',
+        href: docsHref('reference/mcp-tools') + '#' + title.replaceAll('_', '-'),
+      })),
     ];
-    if (hasDocs) {
-      links.push({ label: 'Documentation', href: '/docs', active: false });
-    }
-    return links;
-  }, [hasDocs]);
-
-  const registryStatusItems: readonly StatusBarItem[] = useMemo(
-    () => [
-      { id: 'plugin', label: 'plugin', value: config.name, align: 'start' },
-      { id: 'version', label: 'version', value: versionMeta.tag, tone: 'ok', align: 'start' },
-      { id: 'commit', label: 'commit', value: versionMeta.commit, align: 'start' },
-      { id: 'surface', label: 'surface', value: 'registry', tone: 'accent', align: 'end' },
-      { id: 'theme', label: 'theme', value: theme, align: 'end' },
-    ],
-    [config.name, versionMeta, theme],
-  );
-
-  const registryFooterLinks: readonly SiteFooterLink[] = useMemo(() => {
-    const links: SiteFooterLink[] = [
-      { label: 'Overview', href: '/' },
-      { label: 'Registry', href: '/registry' },
-    ];
-    if (hasDocs) {
-      links.push({ label: 'Documentation', href: '/docs' });
-      links.push({ label: 'llms.txt', href: '/llms.txt', reload: true });
-    }
-    links.push(
-      { label: '.well-known/harness-spi.json', href: '/.well-known/harness-spi.json', reload: true },
-      { label: 'Source repository', href: config.repository, external: true },
-      { label: 'version.json', href: '/version.json', reload: true },
-    );
-    return links;
-  }, [hasDocs, config.repository]);
-
-  if (isRegistry) {
+  }, [docs.manifest]);
+  const renderPage = (path: string): ReactElement => {
+    if (path === '/registry' || path.startsWith('/registry/'))
+      return (
+        <Suspense fallback={<p role="status">Loading registry…</p>}>
+          <AtlasPage key={path} />
+        </Suspense>
+      );
+    if (path === '/playground' || path.startsWith('/playground/'))
+      return (
+        <Suspense fallback={<p role="status">Loading examples…</p>}>
+          <Playground path={path} />
+        </Suspense>
+      );
+    if (path === '/develop') return <Develop config={config} />;
+    if (path === '/reference') return <Reference />;
+    if (path === '/releases') return <Releases config={config} meta={meta} />;
+    if (path === '/') return <Home config={config} meta={meta} />;
     return (
-      <>
-        <SiteHeader
-          brandName={config.displayName}
-          brandHref="/"
-          versionTag={versionMeta.tag}
-          versionTitle={`Deployed plugin version (${versionMeta.source})`}
-          navLinks={registryNavLinks}
-          onNavigate={navigate}
-          onSearchClick={hasDocs ? () => setSearchOpen(true) : undefined}
-          theme={theme}
-          onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-          repositoryUrl={config.repository}
-          repositoryLabel="GitHub"
-        />
-
-        <main id="main-content">
-          <RegistryPage initialTab={registryTab} />
-        </main>
-
-        <SiteFooter
-          stateLabel={versionMeta.tag}
-          statusItems={registryStatusItems}
-          links={registryFooterLinks}
-          onNavigate={navigate}
-        />
-
-        {hasDocs && (
-          <DocsSearchModal
-            open={searchOpen}
-            onClose={() => setSearchOpen(false)}
-            manifest={docs.manifest}
-            initialSearchIndex={docs.searchIndex}
-            onNavigate={navigate}
-          />
-        )}
-      </>
+      <div className="frame page-intro">
+        <h1>Page unavailable</h1>
+        <a href="/docs">Browse documentation →</a>
+      </div>
     );
-  }
-
+  };
   return (
-    <>
-      <PluginSiteTemplate
-        config={config}
-        meta={versionMeta}
-        hasDocs={hasDocs}
-        docsConceptCount={docs.manifest.conceptCount}
-        isDocsView={isDocs}
-        onNavigate={navigate}
-        onSearchClick={hasDocs ? () => setSearchOpen(true) : undefined}
-        extraNavLinks={[{ label: 'Registry', href: '/registry', active: false }]}
-        extraFooterLinks={[
-          { label: 'Live SPI Registry', href: '/registry' },
-          { label: '.well-known/harness-spi.json', href: '/.well-known/harness-spi.json', reload: true },
-        ]}
-        heroExtraAction={{ label: 'Explore Live Registry', href: '/registry' }}
-        docsView={
-          <DocsBrowser
-            manifest={docs.manifest}
-            route={route}
-            onNavigate={navigate}
-            inlineConcepts={docs.inlineConcepts}
-            initialSearchIndex={docs.searchIndex}
-            searchOpen={searchOpen}
-            onSearchOpenChange={setSearchOpen}
-          />
+    <GuideSite
+      config={config}
+      meta={meta}
+      docs={docs}
+      fleet={[]}
+      extension={
+        config.guide && {
+          navigation: config.guide.navigation,
+          footerLinks: [{ label: 'Releases', href: '/releases' }],
+          entries,
+          renderPage,
         }
-      />
-      {!isDocs && hasDocs && (
-        <DocsSearchModal
-          open={searchOpen}
-          onClose={() => setSearchOpen(false)}
-          manifest={docs.manifest}
-          initialSearchIndex={docs.searchIndex}
-          onNavigate={navigate}
-        />
-      )}
-    </>
+      }
+    />
   );
 }

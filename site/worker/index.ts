@@ -1,11 +1,11 @@
 // Unified Cloudflare Worker for https://harness-spi.helms.ai
 // Serves:
-//   - AI-Optimized HTTP Base Access Model (/.well-known/harness-spi.json, /llms.txt, /openapi.json, /v0.1/*)
+//   - HTTP Base Access Model (/.well-known/harness-spi.json, /openapi.json, /v0.1/*)
 //   - Hybrid Semantic (Workers AI + Vectorize v2) + Lexical (D1 FTS5 BM25) RRF Search (/v0.1/search)
 //   - Immutable SemVer Contract Archive backed by R2 + D1 (/v0.1/contracts/<slug>/<semver>/*)
 //   - Publisher OIDC/GitHub Auth, Domain Verification, Deprecate/Yank & Provider Attestations
 //   - Hardened Federated Domain Index (/api/v0.1/federate* + Cron)
-//   - OKF 0.2 Documentation Portal & Live Web Registry Explorer (/registry) via Workers Static Assets
+//   - OKF 0.2 documentation, /llms*.txt and the core registry via Workers Static Assets
 
 import { authenticatePublisher, checkRateLimit, handleAuthRoute } from './auth';
 import {
@@ -675,50 +675,7 @@ async function handleApiRoute(request: Request, env: WorkerEnv, url: URL): Promi
     });
   }
 
-  // 2. /llms.txt & /llms-full.txt
-  if (pathname === '/llms.txt' || pathname === '/llms-full.txt') {
-    const rows = await env.DB.prepare(
-      "SELECT kind, item_id, revision, trust, cardinality, fail_mode, summary, url_path, languages_json FROM catalog_items WHERE status != 'archived' ORDER BY kind ASC, trust DESC, item_id ASC",
-    ).all<CatalogItemRow>();
-    const contracts = (rows.results || []).filter((r) => r.kind === 'contract');
-    const baseObjs = (rows.results || []).filter((r) => r.kind === 'base-object');
-    const patterns = (rows.results || []).filter((r) => r.kind === 'pattern');
-
-    const lines = [
-      '# Harness SPI — Open Service Provider Interface (https://harness-spi.helms.ai)',
-      '',
-      '> Deterministic Plugin-to-Plugin IoC / DI, Extension Points, Pipelines, IPC, and Typed Events for AI Coding Harnesses.',
-      '> Access Stack: MCP / MCP Apps -> Contract-Bound CLI (`harness-spi`) -> HTTP Base Access Model (Cloudflare D1 FTS5 + R2 + Vectorize v2).',
-      '',
-      '## AI Discovery & Search Endpoints',
-      '- Discovery Manifest: `/.well-known/harness-spi.json`',
-      '- OpenAPI 3.1 Contract: `/openapi.json`',
-      '- Hybrid Semantic + BM25 Search: `/v0.1/search?q=<query>&kind=<contract|base-object|pattern|tck>&lang=<esm|ts|python|go|bash>`',
-      '- Single-Shot Construction Bundle: `/v0.1/bundle?contract=<id>&role=<provider|consumer>&lang=<lang>`',
-      '- What’s New Feed: `/v0.1/feed.json`',
-      '- SHA-256 Integrity Manifest: `/v0.1/integrity.json`',
-      '- OKF Documentation Index: `/docs-index.json` and `/docs.json`',
-      '',
-      `## Registered Contracts (${contracts.length})`,
-      ...contracts.map((c) => `- \`${c.item_id}\` (v${c.revision}, ${c.trust}, ${c.cardinality || 'singleton'}, ${c.fail_mode || 'fail-open'}): ${c.summary} — \`${c.url_path}\``),
-      '',
-      `## Polyglot Base Objects (${baseObjs.length})`,
-      ...baseObjs.map((b) => `- \`${b.item_id}\` (${parseJsonArray(b.languages_json).join(', ')}): ${b.summary} — \`${b.url_path}\``),
-      '',
-      `## Pluggability Patterns (${patterns.length})`,
-      ...patterns.map((p) => `- \`${p.item_id}\` (${p.cardinality || 'singleton'}): ${p.summary} — \`${p.url_path}\``),
-      '',
-    ];
-    let text = lines.join('\n');
-    if (pathname === '/llms-full.txt') {
-      const specObj = await env.ARTIFACTS.get('v0.1/spec.md');
-      if (specObj) {
-        text += `\n---\n\n${await specObj.text()}`;
-      }
-    }
-    return respondWithEtag(request, text, 'text/plain; charset=utf-8');
-  }
-
+  // Static documentation, including both llms files, goes through ASSETS.
   // 3. /openapi.json
   if (pathname === '/openapi.json') {
     const obj = await env.ARTIFACTS.get('openapi.json');
@@ -924,7 +881,7 @@ async function handleApiRoute(request: Request, env: WorkerEnv, url: URL): Promi
 
   // 9. Dynamic /v0.1/{contracts,base-objects,patterns,schemas,tck,templates,chunks}/index.json from D1
   const idxMatch = pathname.match(/^\/v0\.1\/(contracts|base-objects|patterns|schemas|tck|templates|chunks)\/index\.json$/);
-  if (idxMatch) {
+  if (idxMatch?.[1]) {
     const section = idxMatch[1];
     if (section === 'chunks') {
       const rows = await env.DB.prepare("SELECT chunk_id, kind, item_id, url_path, sha256, estimated_tokens, summary, tags_json, trust FROM catalog_items WHERE status != 'archived' ORDER BY kind, item_id").all<CatalogItemRow>();
@@ -981,7 +938,7 @@ async function handleApiRoute(request: Request, env: WorkerEnv, url: URL): Promi
 
   // 10a. Published SemVer revisions list for a channel: /v0.1/contracts/<slug>/versions.json
   const versMatch = pathname.match(/^\/v0\.1\/contracts\/([^/]+)\/versions\.json$/);
-  if (versMatch) {
+  if (versMatch?.[1]) {
     const slug = versMatch[1];
     const contractId = slug.replace(/__/g, '/');
     const revRows = await env.DB.prepare(
@@ -1001,7 +958,7 @@ async function handleApiRoute(request: Request, env: WorkerEnv, url: URL): Promi
         published_at: string;
       }>();
     const list = [...(revRows.results || [])].sort((a, b) => compareSemver(b.version, a.version));
-    if (list.length === 0) {
+    if (!list[0]) {
       return jsonResponse(request, { ok: false, error: `No revisions published for contract "${contractId}"` }, 404);
     }
     const latest = list[0].version;
@@ -1359,8 +1316,6 @@ export default {
     const p = url.pathname;
     const isRegistryPath =
       p.startsWith('/.well-known/') ||
-      p === '/llms.txt' ||
-      p === '/llms-full.txt' ||
       p === '/openapi.json' ||
       p.startsWith('/v0.1/') ||
       p.startsWith('/api/');
@@ -1375,7 +1330,7 @@ export default {
       }
     }
 
-    // All human docs & Live Registry UI routes serve from Static Assets SPA
+    // Serve the guide, its text exports and the core catalog from the same build.
     return env.ASSETS.fetch(request);
   },
 
