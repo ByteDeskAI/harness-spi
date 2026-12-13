@@ -6,8 +6,8 @@ status: stable
 tags: [website, deployment, template, okf, testing]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-12T21:39:18Z"
-stale_after: "2027-06-12T21:39:18Z"
+  at: "2026-12-13T01:42:56Z"
+stale_after: "2027-06-13T01:42:56Z"
 ---
 
 ## Build locally
@@ -44,6 +44,8 @@ The website uses a copy of the shared `plugin-site-template` inside `site/`. The
 | Interactive examples and release-specific catalog | `site/src/App.tsx`, `site/scripts/guide.ts`, `site/src/atlas/` and the bundled voice examples |
 | Worker entry point, bindings and asset routing | `site/wrangler.jsonc` and `site/worker/` |
 
+The primary header spans the viewport. Desktop tools and the site identity sit one `--space-5` inset from the edges. Page content keeps its own maximum width. Narrow screens retain the compact spacing and second navigation row.
+
 ## Reuse the guide pattern
 
 1. Start with the standard template, local workflows, deployment validator and repository hooks. Keep the base template working with the original manifest shape. The optional `guide.navigation` field selects extended navigation here.
@@ -79,13 +81,17 @@ Review `site/dist/version.json`, `docs.json`, `docs-index.json`, `docs-data/` an
 
 Use [Helms-AI/harness-spi](https://github.com/Helms-AI/harness-spi) as the repository in both `site/plugin.site.json` and `site/deploy.config.json`. The shared packages use the `@helms-ai` scope.
 
-The local `deploy-site.yml` validates pull requests and handles deployment on main pushes or manual dispatch. It builds with the shared packages and tags the Worker with the release and short commit. Optional seeding is a separate authenticated step. The registry’s D1, R2, Vectorize and AI bindings, migrations and scheduled synchronization are specific to this site. See [catalog operations](../workflows/operations.md) before changing any of them.
+The local `deploy-site.yml` tests the Worker, builds the site and checks the docs on pull requests. A push or manual run on `main` passes the verified static files to a separate deployment job. That job checks the plugin name, version and commit before publishing the unified Worker and assets. Only the Wrangler step receives `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The optional catalog seeding step uses its own `REGISTRY_ADMIN_TOKEN` after a successful release.
+
+For a public organization site, grant access to the two Actions secrets through GitHub’s selected repository list. The local setup check reads secret names, reports missing credentials and flags repository secrets that override organization credentials. It never writes credentials or dispatches workflows. Confirm the deployed version and commit over HTTPS after every release.
+
+The registry’s D1, R2, Vectorize and AI bindings, migrations and scheduled synchronization are specific to this site. See [catalog operations](../workflows/operations.md) before changing any of them.
 
 Use the repository-local configurator for an existing custom Worker. Confirm that the diff retains the Worker entry point, bindings, seed target and workflow steps. Replacing the whole directory from a static template could lose those extensions.
 
 Helms AI Site Sync uses the `HELMS_SITE_APP_PRIVATE_KEY` Actions secret to request a token for this repository only. When adding a site, grant the repository access to both the app installation and the organization secret.
 
-Dependabot checks the root package on npmjs.org and uses GitHub Packages for `/site` only.
+Dependabot checks the root package on npmjs.org and uses GitHub Packages for `/site` only. Grant this repository Read access in each package’s **Manage Actions access** settings. The site workflows and Dependabot use those grants without an additional package token.
 
 The package sync job listens for `ryanhelms-package-published`, runs daily at 07:00 UTC and accepts manual dispatch. It refreshes lockfiles and runs type checks, tests and builds for updated directories. Direct pushes require successful verification and a GitHub App token so the push can trigger deployment. If verification or token creation fails, the workflow attempts a review pull request instead. Inspect the job log before merging. Only manifests and lockfiles in the affected directories are staged. Vendoring the runtime is a separate version-driven workflow.
 

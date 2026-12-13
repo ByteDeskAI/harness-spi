@@ -16,18 +16,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.meta.outputs.name }}
+      version: ${{ steps.meta.outputs.version }}
     env:
       SITE_PATH: "site"
       PLUGIN_PATH: "."
-      NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN || github.token }}
-      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
@@ -35,7 +36,9 @@ jobs:
 
       - name: Install website dependencies
         working-directory: ${{ env.SITE_PATH }}
-        run: npm ci --no-audit --no-fund
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Validate local deployment configuration and OKF documentation
         run: node site/scripts/validate-deploy-config.mjs --site-dir site
@@ -94,22 +97,63 @@ jobs:
             }
           '
 
+      - name: Save the verified website
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository != 'Helms-AI/plugin-site-template'
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-site
+          path: ${{ env.SITE_PATH }}/dist/
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository != 'Helms-AI/plugin-site-template'
+    runs-on: ubuntu-latest
+    env:
+      SITE_PATH: "site"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Install the locked Wrangler version
+        working-directory: ${{ env.SITE_PATH }}
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-site
+          path: ${{ env.SITE_PATH }}/dist
+      - name: Check release identity
+        working-directory: ${{ env.SITE_PATH }}
+        env:
+          PLUGIN_NAME: ${{ needs.build.outputs.name }}
+          PLUGIN_VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          jq -e --arg name "$PLUGIN_NAME" --arg version "$PLUGIN_VERSION" --arg commit "${GITHUB_SHA:0:7}" \
+            '.name == $name and .version == $version and .commit == $commit' dist/version.json
       - name: Deploy unified Registry Worker + Static Assets
-        if: github.event_name != 'pull_request'
         working-directory: ${{ env.SITE_PATH }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PLUGIN_NAME: ${{ steps.meta.outputs.name }}
-          PLUGIN_VERSION: ${{ steps.meta.outputs.version }}
-          SHORT_SHA: ${{ steps.meta.outputs.short_sha }}
+          PLUGIN_NAME: ${{ needs.build.outputs.name }}
+          PLUGIN_VERSION: ${{ needs.build.outputs.version }}
         run: |
-          npx wrangler deploy \
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "::error::Check the GitHub Actions secrets for $GITHUB_REPOSITORY with npm run setup:github."
+            exit 1
+          fi
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          ./node_modules/.bin/wrangler deploy \
             --tag "v${PLUGIN_VERSION}-${SHORT_SHA}" \
             --message "Deploy ${PLUGIN_NAME} v${PLUGIN_VERSION} (${SHORT_SHA})"
 
       - name: Seed official core catalog into D1 + R2 + Vectorize v2 (when REGISTRY_ADMIN_TOKEN is configured)
-        if: github.event_name != 'pull_request'
         env:
           REGISTRY_ADMIN_TOKEN: ${{ secrets.REGISTRY_ADMIN_TOKEN }}
           HARNESS_SPI_SEED_URL: https://harness-spi.helms.ai

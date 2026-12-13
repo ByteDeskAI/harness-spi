@@ -28,9 +28,7 @@ export interface ConfigureDeployResult {
     marketplace: string;
     cloudflare: { workerName: string; customDomain: string; compatibilityDate: string };
     orgDeps: { scope: string; registry: string; dirs: string[]; commitMode: string };
-    vault: { repository: string; file: string; workflow: string };
     requiredSecrets: string[];
-    requiredDependabotSecrets: string[];
   };
   filesUpdated: string[];
   validation: DeployValidationResult | { ok: boolean; dryRun: boolean };

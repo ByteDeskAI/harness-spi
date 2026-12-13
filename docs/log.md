@@ -2,11 +2,14 @@
 
 ## 2026-12-12
 
+- Switched [site deployment](reference/site-maintenance.md#deployment-boundary) to native GitHub package permissions, read-only setup checks and separate build and deployment jobs. The unified Worker and catalog seeding retain their own release steps.
+- Let the [primary header](reference/site-maintenance.md) span the full desktop width while keeping narrow-screen controls and content spacing intact.
+
 - [Version 0.11.0](reference/http-api.md#contribution-discovery) adds optional pull request discovery and [reviewed publishing](workflows/authoring-and-publishing.md#reviewed-contributions).
 - [Version 0.10.0](reference/typescript-sdk.md#bind-related-singleton-calls) adds optional provider binding for related singleton calls and dedicated ports. The [packaged MCP server](reference/site-maintenance.md#check-the-marketplace-boundary) reports the release version from the plugin manifest.
 - Scoped [Dependabot registry access](reference/site-maintenance.md) to npm directories configured for GitHub Packages.
 - Updated [site dependency sync](reference/site-maintenance.md) and its workflow generator to request a repository-scoped token from Helms AI Site Sync.
-- Updated [package setup](reference/site-maintenance.md) to use the `@helms-ai` scope on GitHub Packages. Other dependencies continue to install from npm. Website provisioning now uses `Helms-AI/plugin-deploy-vault`.
+- Updated [package setup](reference/site-maintenance.md) to use the `@helms-ai` scope on GitHub Packages. Other dependencies continue to install from npm.
 - [Version 0.9.1](reference/site-maintenance.md) — Updated the website links and deployment generator for Helms-AI/harness-spi.
 - Updated the [website configuration](reference/site-maintenance.md) to point to `Helms-AI/harness-spi` after the GitHub transfer.
 - Aligned the harness manifests with 0.9.0, linked the Codex MCP configuration and added a [packaged MCP handshake](reference/site-maintenance.md#check-the-marketplace-boundary) to the installation checks.
