@@ -17,6 +17,7 @@ import {
   type FederationDomainRecord,
 } from './federation';
 import { handleLifecycleRoute } from './lifecycle';
+import { revisionBindings, seedRevisionSql } from './seed-revision';
 import { ensureEcosystemSchema } from './schema';
 import { safeFetchText } from './ssrf';
 import { lintContractServer, checkBreakingChangesDeep, selectLatestFloatingVersion, MAX_CONTRACT_BYTES } from './validation';
@@ -1069,12 +1070,8 @@ async function handleApiRoute(request: Request, env: WorkerEnv, url: URL): Promi
         const rev = item.revision || '1.0.0';
         const immKey = `contracts/${slug}/${rev}/contract.json`;
         await env.ARTIFACTS.put(immKey, item.rawContent, { httpMetadata: { contentType: 'application/json; charset=utf-8' } });
-        await env.DB.prepare(
-          `INSERT INTO contract_revisions (contract_id, version, r2_contract_key, contract_sha256, publisher, trust, status, published_at)
-           VALUES (?, ?, ?, ?, 'open-harness-spi', 'official', 'stable', ?)
-           ON CONFLICT(contract_id, version) DO UPDATE SET r2_contract_key=excluded.r2_contract_key, contract_sha256=excluded.contract_sha256`,
-        )
-          .bind(item.itemId, rev, immKey, res.sha256, new Date().toISOString())
+        await env.DB.prepare(seedRevisionSql)
+          .bind(...revisionBindings(item, rev, immKey, res.sha256, new Date().toISOString()))
           .run();
       } else if (item.kind === 'tck') {
         // Archive immutable SemVer TCK copy in R2 and link into contract_revisions

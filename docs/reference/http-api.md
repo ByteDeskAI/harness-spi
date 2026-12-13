@@ -6,8 +6,8 @@ status: stable
 tags: [reference, http, registry, api, discovery, search, integrity, publishing]
 generated:
   by: "process:harness-spi-reference"
-  at: "2026-12-12T22:18:00Z"
-stale_after: "2027-06-12T00:00:00Z"
+  at: "2026-12-13T21:00:00Z"
+stale_after: "2027-06-13T21:00:00Z"
 ---
 
 The registry distributes **definitions and verification material**. To execute an operation, use the [CLI](cli-and-mcp.md), [TypeScript client](typescript-sdk.md) or [MCP server](mcp-tools.md) in the calling environment. A registry request does not run a local provider.
@@ -100,7 +100,7 @@ curl -fsS "$base/v0.1/contracts/$channel/0.1.0/contract.json"
 curl -fsS "$base/v0.1/contracts/$channel/0.1.0/tck.json"
 ```
 
-The immutable responses should agree on revision `0.1.0`. On the Worker, `versions` is sorted by descending SemVer. Inspect each record's `status` before selecting it. The `latest` and `latestStable` values alone can include withdrawn or archived revisions. The immutable response can carry `x-contract-yanked: true`. Its long cache lifetime means previously cached bytes may outlive a change in status.
+The immutable responses should agree on revision `0.1.0`. On the Worker, `versions` is sorted by descending SemVer. Check each record's `status` for contract maturity. Official revisions inherit the contract's declared status and default to `stable` when omitted. Refreshing the official catalog corrects previously mislabeled experimental revisions and preserves yanked and archived revision statuses. The `latestStable` field selects by SemVer prerelease syntax, so an experimental contract such as `plugin-lifecycle@0.2` can have a `latestStable` of `0.2.0`. The `latest` and `latestStable` values alone can include withdrawn or archived revisions. The immutable response can carry `x-contract-yanked: true`. Its long cache lifetime means previously cached bytes may outlive a change in status.
 
 ## Verify integrity
 
