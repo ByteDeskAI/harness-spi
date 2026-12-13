@@ -297,7 +297,8 @@
   line-height: var(--leading-ui);
   color: var(--text-100);
 }
-.atlas-entry [data-lang] + [data-lang] {
+.atlas-entry [data-lang] + [data-lang],
+.atlas-entry [data-command-example] + [data-command-example] {
   margin-top: var(--space-3);
 }
 .atlas-entry details {

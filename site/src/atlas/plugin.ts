@@ -24,11 +24,14 @@ function projectContract(spec: ContractSpecification): Contract {
   const guide = Object.entries(guides).find(([key]) => key === spec.id)?.[1];
   if (!guide) throw new Error('Missing contract guide for ' + spec.id);
   const inputs = Object.entries<SampleParams>(guide.inputs);
+  const prompts = Object.entries<string>(guide.prompts);
   const operations = Object.entries(spec.operations).map(([id, op]): Operation => {
     const params = inputs.find(([key]) => key === id)?.[1];
-    if (!params) throw new Error('Missing example for ' + spec.id + '/' + id);
+    const harnessPrompt = prompts.find(([key]) => key === id)?.[1];
+    if (!params || !harnessPrompt) throw new Error('Missing example for ' + spec.id + '/' + id);
     return {
       id,
+      harnessPrompt,
       required: op.required,
       summary: op.summary,
       feature: op.feature,

@@ -1,4 +1,5 @@
-import { CodeBlock } from '@helms-ai/ui';
+import { CodeBlock, CommandExample } from '@helms-ai/ui';
+import { mcpExample } from '../../mcpExample';
 import type { ReactElement } from 'react';
 import { Verify } from '../molecules/Commands';
 import { type Artifact, type Contract, type Kernel, type Suite } from '../types';
@@ -37,10 +38,10 @@ function TestSuite({ suite }: TestProps): ReactElement {
             <CodeBlock language="json" label={label} code={JSON.stringify(data, null, 2)} />
           </details>
         ))}
-        <CodeBlock
-          language="bash"
+        <CommandExample
           label="Download all fixtures"
-          code="curl -fsSL https://harness-spi.helms.ai/v0.1/tck/kernel-tck.json"
+          harnessPrompt="Fetch the complete Harness SPI kernel test fixtures from https://harness-spi.helms.ai/v0.1/tck/kernel-tck.json and show me the JSON."
+          command="curl -fsSL https://harness-spi.helms.ai/v0.1/tck/kernel-tck.json"
         />
       </section>
     );
@@ -110,11 +111,12 @@ function Resource({ artifact }: GuideProps): ReactElement {
             integrating it.
           </p>
           {artifact.files.map((f) => (
-            <CodeBlock
+            <CommandExample
               key={f.language}
-              language="bash"
               label={f.language + ' · ' + f.filename}
-              code={
+              harnessPrompt={`Retrieve the ${f.language} implementation of Harness SPI base object ${artifact.id} as JSON. Show me the source for ${f.filename}.`}
+              mcp={mcpExample('spi_base_objects', { id: artifact.id, lang: f.language })}
+              command={
                 'node scripts/harness-spi.mts base-objects get ' +
                 artifact.id +
                 ' --lang ' +
@@ -171,10 +173,11 @@ export function ArtifactGuide({ artifact }: GuideProps): ReactElement {
   return (
     <>
       {artifact.kind !== 'tck' && artifact.kind !== 'base-objects' && (
-        <CodeBlock
-          language="bash"
+        <CommandExample
           label="Retrieve from a source checkout"
-          code={'node scripts/harness-spi.mts ' + artifact.kind + ' get ' + artifact.id + ' --json'}
+          harnessPrompt={`Look up ${artifact.id} in the Harness SPI catalog of ${artifact.kind} and show me the JSON.`}
+          command={'node scripts/harness-spi.mts ' + artifact.kind + ' get ' + artifact.id + ' --json'}
+          mcp={mcpExample(`spi_${artifact.kind}_get`, { id: artifact.id })}
         />
       )}
       <Resource artifact={artifact} />

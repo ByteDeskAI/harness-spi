@@ -1,18 +1,19 @@
 import { consumerSnippet } from '../voice';
 import { useState, type ReactElement } from 'react';
-import { CodeBlock } from '@helms-ai/ui';
+import { CommandExample } from '@helms-ai/ui';
 import { fixtures } from 'virtual:voice-examples';
 import { Icon } from '../atoms/Icon';
+import { mcpExample } from '../mcpExample';
 
 export function Example(): ReactElement {
   const [index, setIndex] = useState(0);
-  const [snippet, setSnippet] = useState<'cli' | 'ts'>('cli');
   const example = fixtures[0];
   const sample = example?.samples[index];
   if (!example || !sample) throw new Error('Voice example missing');
+  const params = { text: example.input };
   const command = String.raw`node scripts/harness-spi.mts invoke voice-profile@0.1 transform-text \
   --provider ${sample.id} \
-  --params '${JSON.stringify({ text: example.input })}' --json`;
+  --params '${JSON.stringify(params)}' --json`;
   const sdk = `${consumerSnippet(example)}
 if (!response.ok || !response.result) {
   throw new Error(response.error?.message ?? 'Voice provider unavailable')
@@ -56,26 +57,24 @@ console.log(response.provider, response.result.transformedText)`;
           <b>Example output</b>
           {sample.output}
         </p>
-        <div className="segmented" role="group" aria-label="Example language">
-          <button type="button" aria-pressed={snippet === 'cli'} onClick={() => setSnippet('cli')}>
-            CLI
-          </button>
-          <button type="button" aria-pressed={snippet === 'ts'} onClick={() => setSnippet('ts')}>
-            TypeScript
-          </button>
-        </div>
-        <CodeBlock
-          language={snippet === 'cli' ? 'bash' : 'typescript'}
-          label={snippet === 'cli' ? 'From the quickstart shell' : 'try-voice.mts'}
-          code={snippet === 'cli' ? command : sdk}
+        <CommandExample
+          label="Transform text"
+          harnessPrompt={`Use Harness SPI’s ${sample.id} provider to rewrite “${example.input}” with voice-profile@0.1. Show me the transformed text.`}
+          command={command}
+          mcp={mcpExample('spi_invoke', {
+            contract: 'voice-profile@0.1', op: 'transform-text', provider: sample.id, params,
+          })}
+          extra={{ label: 'TypeScript', value: sdk }}
         />
-        {snippet === 'ts' && (
-          <CodeBlock
-            language="bash"
+        <details>
+          <summary>Run the TypeScript example</summary>
+          <p>Save the TypeScript snippet as <code>try-voice.mts</code> at the root of the quickstart checkout.</p>
+          <CommandExample
             label="Run with this provider"
-            code={'HARNESS_SPI_BIND_VOICE_PROFILE_V0_1=' + sample.id + ' node try-voice.mts'}
+            harnessPrompt={`Run try-voice.mts with Node using ${sample.id} for this call only. Leave my saved voice provider unchanged.`}
+            command={'HARNESS_SPI_BIND_VOICE_PROFILE_V0_1=' + sample.id + ' node try-voice.mts'}
           />
-        )}
+        </details>
         <a href="/docs/getting-started/quickstart">Set up the local examples →</a>
       </div>
     </section>

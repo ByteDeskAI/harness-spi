@@ -13,18 +13,21 @@
     {
       "id": "claude",
       "label": "Claude Code",
+      "harnessPrompt": "Register ryanhelms/marketplace in Claude Code and install Harness SPI.",
       "command": "claude plugin marketplace add ryanhelms/marketplace && claude plugin install harness-spi@ryanhelms",
       "note": "If the marketplace is already registered, run only the install command. Restart Claude Code after installation."
     },
     {
       "id": "codex",
       "label": "OpenAI Codex",
+      "harnessPrompt": "Add the ryanhelms plugin marketplace from GitHub to Codex.",
       "command": "codex plugin marketplace add https://github.com/ryanhelms/marketplace",
       "note": "Enable harness-spi@ryanhelms in /plugins."
     },
     {
       "id": "antigravity",
       "label": "Google Antigravity",
+      "harnessPrompt": "Create my Gemini plugins directory and copy Harness SPI from the marketplace checkout only if the destination is unused.",
       "command": "mkdir -p ~/.gemini/config/plugins && test ! -e ~/.gemini/config/plugins/harness-spi && cp -R plugins/harness-spi ~/.gemini/config/plugins/harness-spi",
       "note": "Run from the marketplace checkout. This command leaves an existing installation untouched. Studio requires a host with MCP Apps support."
     }
@@ -49,18 +52,22 @@
   "quickstart": [
     {
       "title": "Build the local catalog in a fresh checkout",
+      "harnessPrompt": "Build the local Harness SPI catalog in this checkout.",
       "command": "npm run build:catalog"
     },
     {
       "title": "Use an isolated registry for this shell",
+      "harnessPrompt": "Create a temporary SPI home for this shell and clean it up on exit. Use the catalog in dist/catalog and clear the voice profile override.",
       "command": "demo=$(mktemp -d) || exit 1\ntrap 'rm -rf \"$demo\"' EXIT\nexport HARNESS_SPI_HOME=\"$demo\"\nexport HARNESS_SPI_CATALOG_DIR=\"$PWD/dist/catalog\"\nunset HARNESS_SPI_BIND_VOICE_PROFILE_V0_1"
     },
     {
       "title": "Register the bundled voice examples",
+      "harnessPrompt": "Register all the bundled voice providers in this session’s SPI home.",
       "command": "node examples/voice-providers/register-all.mts"
     },
     {
       "title": "Verify a voice provider",
+      "harnessPrompt": "Check executive-bluf against the voice-profile@0.1 conformance suite and show me the JSON results.",
       "command": "node scripts/harness-spi.mts verify voice-profile@0.1 executive-bluf --json"
     }
   ],

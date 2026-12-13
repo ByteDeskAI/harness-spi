@@ -1,5 +1,6 @@
 import { useState, type ReactElement } from 'react';
-import { CodeBlock } from '@helms-ai/ui';
+import { CommandExample } from '@helms-ai/ui';
+import { mcpExample } from '../mcpExample';
 import {
   contractVersionMatchesChannel,
   isValidSemver,
@@ -63,9 +64,11 @@ export function Versions(): ReactElement {
         )}
       </div>
       {valid && (
-        <CodeBlock
-          language="bash"
-          code={`node scripts/harness-spi.mts semver check '${version}' '${range.replaceAll(
+        <CommandExample
+          label="Check version compatibility"
+          harnessPrompt={`Use Harness SPI to check whether provider version ${version} matches channel ${id} and satisfies the range ${range}. Show both results.`}
+          mcp={mcpExample('spi_semver_check', { channel: id, version, range })}
+          command={`node scripts/harness-spi.mts semver check '${version}' '${range.replaceAll(
             "'",
             "'\\''",
           )}' --channel ${id} --json`}

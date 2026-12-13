@@ -22,6 +22,7 @@ interface Entry<K extends Category> {
 
 export interface Operation extends ContractOperationSpec {
   readonly id: string;
+  readonly harnessPrompt: string;
   readonly params: SampleParams;
 }
 

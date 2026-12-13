@@ -1,6 +1,7 @@
 import { useState, type ReactElement } from 'react';
-import { CodeBlock } from '@helms-ai/ui';
+import { CommandExample } from '@helms-ai/ui';
 import { fixtures } from 'virtual:voice-examples';
+import { mcpExample } from '../mcpExample';
 
 export function CompareVoices(): ReactElement {
   const [index, setIndex] = useState(0);
@@ -8,6 +9,8 @@ export function CompareVoices(): ReactElement {
   const fixture = fixtures[index];
   if (!fixture) throw new Error('Missing comparison input');
   const items = fixture.samples.filter((_, i) => selected.includes(i));
+  const providers = items.map((item) => item.id);
+  const params = { text: fixture.input };
   const longest = Math.max(...items.map((item) => item.words), 1);
   return (
     <section className="tool">
@@ -61,14 +64,16 @@ export function CompareVoices(): ReactElement {
       </div>
       <h3>Reproduce this comparison</h3>
       <p>
-        After <a href="/docs/getting-started/quickstart">local setup</a>, run the command below. The CLI
-        executes the selected providers. It leaves the saved binding unchanged.
+        After <a href="/docs/getting-started/quickstart">local setup</a>, ask your harness to compare
+        these providers. The comparison runs each one and leaves the saved binding unchanged.
       </p>
-      <CodeBlock
-        language="bash"
-        code={`node scripts/harness-spi.mts compare voice-profile@0.1 transform-text --providers ${items
-          .map((s) => s.id)
-          .join(',')} --params '${JSON.stringify({ text: fixture.input })}' --json`}
+      <CommandExample
+        label="Compare voice providers"
+        harnessPrompt={`Compare how these voice-profile@0.1 providers rewrite “${fixture.input}” in Harness SPI. Run only ${new Intl.ListFormat('en').format(providers)} and show the results side by side.`}
+        command={`node scripts/harness-spi.mts compare voice-profile@0.1 transform-text --providers ${providers.join(',')} --params '${JSON.stringify(params)}' --json`}
+        mcp={mcpExample('spi_compare_providers', {
+          contract: 'voice-profile@0.1', op: 'transform-text', providers, params,
+        })}
       />
       <div className="link-list">
         <a href="/registry/voice-profile@0.1/transform-text">Operation schema →</a>

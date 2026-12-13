@@ -1,5 +1,5 @@
 import { type ReactElement } from 'react';
-import { CodeBlock, InstallConsole, ReleaseLedger } from '@helms-ai/ui';
+import { CommandExample, CommandText, InstallConsole, ReleaseLedger } from '@helms-ai/ui';
 import { GuideLink, type Guide } from '../molecules/GuideLink';
 import type { HomeProps } from './Home';
 import { Icon } from '../atoms/Icon';
@@ -178,8 +178,8 @@ export function Develop({ config }: Pick<HomeProps, 'config'>): ReactElement {
           <span className="kicker">Local setup</span>
           <h2>Start from source</h2>
           <p>
-            Use Bash and Node.js 22.18 or later. Run these commands from a fresh checkout. The temporary
-            directory holds the example registrations until cleanup.
+            Ask your harness to set up a fresh checkout with Bash and Node.js 22.18 or later.
+            The temporary directory holds the example registrations until cleanup.
           </p>
           <a className="text-link" href="/docs/getting-started/quickstart">
             See expected output <Icon name="arrow" size={16} />
@@ -188,10 +188,14 @@ export function Develop({ config }: Pick<HomeProps, 'config'>): ReactElement {
             <a href="/playground/trace">Trace the example in your browser →</a>
           </p>
         </div>
-        <CodeBlock
-          language="bash"
-          label="Run in Bash"
-          code={[
+        <CommandExample
+          label="Set up Harness SPI from source"
+          harnessPrompt={[
+            `Clone ${config.repository}.git and enter the ${config.name} directory.`,
+            'Use one Bash subshell for these steps and stop if anything fails.',
+            ...config.quickstart.map((step) => step.harnessPrompt),
+          ].join('\n')}
+          command={[
             'git clone ' + config.repository + '.git',
             'cd ' + config.name,
             '(',
@@ -258,7 +262,7 @@ export function Releases({ config, meta }: HomeProps): ReactElement {
           id: r.version,
           title: 'v' + r.version,
           timestamp: r.date,
-          body: r.summary,
+          body: <CommandText text={r.summary} examples={r.examples} />,
           tone: i === 0 ? 'ok' : 'neutral',
         }))}
         versionJson={JSON.stringify(meta, null, 2)}
