@@ -32,9 +32,10 @@ jobs:
       - name: Install site dependencies & run Worker + OKF site checks
         working-directory: site
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN || github.token }}
+          NODE_AUTH_TOKEN: ${{ github.token }}
         run: |
-          npm ci --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
+          unset NODE_AUTH_TOKEN
           npm run typecheck
           npm test
           npm run build

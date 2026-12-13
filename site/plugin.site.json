@@ -34,6 +34,11 @@
   ],
   "capabilities": [
     {
+      "kind": "deploy",
+      "name": "deploy-site.yml",
+      "summary": "GitHub Actions verifies the website and Worker before publishing from main. Catalog seeding runs separately when configured."
+    },
+    {
       "kind": "skill",
       "name": "harness-spi-author",
       "summary": "Build a provider or consumer and verify conformance. Pin related singleton calls to one provider. Messaging 1.3.0 adds optional room mentions, named responders and personal inbox filters. The SDK combines concurrent inbox notifications and resumes from a saved cursor. A private host listener delivers full messages to a linked operator session."
