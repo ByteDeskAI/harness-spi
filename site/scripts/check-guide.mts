@@ -26,7 +26,7 @@ for (const [, tool] of tools) {
 let articles = 0;
 const outside =
   /\b(?:harness-detection|agent-bus|harness-coordinator|harness-router|plugin-forge|northstar|modsmith|mcp-app-developer|sbx-context)\b|https?:\/\/(?!harness-spi\.)[\w.-]+\.helms\.ai\b|\/Users\/[^/]+\//i;
-const shared = new Set(['harness-spi', 'marketplace', 'docs', 'tokens', 'ui']);
+const shared = new Set(['harness-spi', 'marketplace', 'docs', 'tokens', 'ui', 'rulebook-global-hub']);
 for (const file of readdirSync(output, { recursive: true, encoding: 'utf8' })) {
   if (!/\.(?:js|json|html|txt|css|svg)$/.test(file)) continue;
   const body = read(file);

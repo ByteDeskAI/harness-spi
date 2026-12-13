@@ -6,8 +6,8 @@ status: stable
 tags: [website, deployment, template, okf, testing]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-13T01:42:56Z"
-stale_after: "2027-06-13T01:42:56Z"
+  at: "2026-12-13T05:56:33Z"
+stale_after: "2027-06-13T05:56:33Z"
 ---
 
 ## Build locally
@@ -63,6 +63,8 @@ For a package release, check the proposed versions from the repository root with
 For changes to the shared layout itself, run `npm run sync:design -- --check ../harness-spi/site` from a sibling checkout of the canonical template. It compares the shared styles, shell, guide renderer, search and design tests. Use `--write` on a clean site checkout to apply eligible updates and review the diff. Reconcile package ranges and the entry point separately. The site's own routing, content, registry and Worker stay local.
 
 ## Change and verify
+
+Both `.rules/config.json` and `site/deploy.config.json` select the public `plugin-full` pack from [ryanhelms/rulebook-global-hub](https://github.com/ryanhelms/rulebook-global-hub). Review the commit and file hashes in `.rules/hub-lock.json` when refreshing the pack. Rulebook 0.8.0 imports `AGENTS.md` through `.claude/rules/rulebook-agent-instructions.md` so project instructions stay out of the plugin root.
 
 Use relative Markdown links and refresh concept metadata, folder indexes and `docs/log.md` together. The [CLI](cli-and-mcp.md) and [MCP tool directory](mcp-tools.md) are checked against code. Run `node site/scripts/generate-reference.mts` to refresh the generated directory when tool schemas change. Review CLI changes separately.
 
