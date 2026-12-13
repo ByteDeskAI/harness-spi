@@ -4,47 +4,47 @@
     {
       "path": ".claude-plugin/plugin.json",
       "owner": "shared",
-      "sha256": "13565eb569a7e68a75d6060aa1996891948926dc6707589ad5bdf6e60b5954e7"
+      "sha256": "7ce6f74aabdf4ccf1552746d790cd7b22337ddbd72fd4397183dbc958f17e8d4"
     },
     {
       "path": ".codex-plugin/plugin.json",
       "owner": "shared",
-      "sha256": "2344f507115fa676ced9959f0d1f402c18f625c660cd0087fb11b5b4bcd3512c"
+      "sha256": "a192c14a634e7115603c3b83d13f10d64fbad1a78f39c1a0eaa15850c0f4bef6"
     },
     {
       "path": ".antigravity-plugin/plugin.json",
       "owner": "shared",
-      "sha256": "13565eb569a7e68a75d6060aa1996891948926dc6707589ad5bdf6e60b5954e7"
+      "sha256": "7ce6f74aabdf4ccf1552746d790cd7b22337ddbd72fd4397183dbc958f17e8d4"
     },
     {
       "path": "capabilities.json",
       "owner": "shared",
-      "sha256": "6167752a53bf1e078366378a443ddcc1167519862e34abd7fa8363160cbd0d21"
+      "sha256": "1ccfc0b221a4529347da06448cebbd4340f5d5e9656fd5f065d8b31888ef2960"
     },
     {
       "path": "package.json",
       "owner": "shared",
-      "sha256": "e7e0ba97dab4ca72512a97178d02e990b5ab0cd35a8563ec9bffba7b48784cda"
+      "sha256": "51ad78c7035d1fe6e692d01601159c245a07eab1e7248ffe5eb90e3a66a3c7b1"
     },
     {
       "path": "site/package.json",
       "owner": "shared",
-      "sha256": "190b927193f30edb24f0ce40474d34c671ad3ae6d3b50fe15d987cd0b23a33ea"
+      "sha256": "c8de6fb033b5165c9fff9d7b162f1c59b4052b8aed56dcdbabe8765c3a602da7"
     },
     {
       "path": "package-lock.json",
       "owner": "shared",
-      "sha256": "a7c3e3f0d30922ba13bc6e717817e4c806c7821abd2f2891147845c7c2e7b54b"
+      "sha256": "681d1b995ba5e9b7d51751c10b901dca78d2b534167a860defc092fc602c63a4"
     },
     {
       "path": "site/package-lock.json",
       "owner": "shared",
-      "sha256": "59a8c6debfe5f95be5f378a38331081e3f270a31290a707f59b528ccff9fef65"
+      "sha256": "a3538ff1600918e7e85257bbaebe4fd08de24a0de1e3c1556bc7b1b5087452a7"
     },
     {
       "path": "vendor.json",
       "owner": "shared",
-      "sha256": "a09e62e8a91ce5a1fe86997a2498d7dfcf71ca3f070fbf161204a522c661c3b4"
+      "sha256": "8f470ad794fc439599b07d48157f8969e8ee680ae600895839afd41abc8655fb"
     },
     {
       "path": "scripts/check-lifecycle.mts",
@@ -94,7 +94,7 @@
     {
       "path": "site/plugin.site.json",
       "owner": "shared",
-      "sha256": "dc1438b14dbbc3e62c2ebef4b79c2b0a0f5d4a242418afc720b89734985c1a7a"
+      "sha256": "483b01abf8e369bc73fb8884c33debba596adf18eec453738a62d9cb162e9851"
     },
     {
       "path": "docs/index.md",

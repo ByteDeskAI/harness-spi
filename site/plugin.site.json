@@ -1,7 +1,7 @@
 {
   "name": "harness-spi",
   "displayName": "Harness SPI",
-  "version": "0.14.1",
+  "version": "0.14.2",
   "headline": "One contract. Many providers.",
   "summary": "Harness SPI is an open Service Provider Interface for AI coding tools. Define a capability once, then discover, swap and verify local providers without changing your code.",
   "marketplace": "Helms-AI/marketplace",
@@ -77,6 +77,11 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.14.2",
+      "date": "2026-12-13",
+      "summary": "A late close event from a timed-out exec worker no longer removes its replacement from the pool."
+    },
     {
       "version": "0.14.1",
       "date": "2026-12-13",

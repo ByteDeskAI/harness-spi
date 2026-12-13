@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { observeChildren } from './observed-children.mts';
 import {
   runCliAction,
   type CompareActionResult,
@@ -28,7 +29,8 @@ async function callMcp<TResult = Record<string, unknown>>(
   return resp.result.structuredContent as TResult;
 }
 
-test('Warm MCP worker-stdio: fast warm calls, 100% per-call HARNESS_SPI_HOME env isolation, and HARNESS_SPI_MCP_WORKER=0 fallback', async () => {
+test('MCP reuses one worker across six isolated calls and spawns a one-shot CLI when disabled', async (t) => {
+  const children = observeChildren(t);
   const tmpA = fs.mkdtempSync(path.join(os.tmpdir(), 'hspi-worker-a-'));
   const tmpB = fs.mkdtempSync(path.join(os.tmpdir(), 'hspi-worker-b-'));
   const envA: NodeJS.ProcessEnv = { ...process.env, HOME: tmpA, HARNESS_SPI_HOME: path.join(tmpA, 'spi-home') };
@@ -68,7 +70,19 @@ test('Warm MCP worker-stdio: fast warm calls, 100% per-call HARNESS_SPI_HOME env
     assert.equal(warmup.ok, true);
     assert.equal(warmup.satisfies, true);
 
-    // Measure 6 back-to-back MCP tool calls alternating between envA and envB on the shared warm worker
+    assert.equal(children.length, 1);
+    const worker = children[0];
+    assert.ok(worker);
+    assert.equal(worker.spawnargs[2], 'worker-stdio');
+
+    // Count NDJSON replies from the warmed process independently of the MCP results.
+    let replies = 0;
+    assert.ok(worker.stdout);
+    worker.stdout.on('data', (chunk: Buffer) => {
+      for (const byte of chunk) if (byte === 10) replies += 1;
+    });
+
+    // Alternating homes must use the same live worker without extra CLI launches.
     const started = performance.now();
     for (let i = 0; i < 3; i += 1) {
       const listA = await callMcp<{ readonly view: string; readonly providers: ProvidersListResult }>(
@@ -94,7 +108,11 @@ test('Warm MCP worker-stdio: fast warm calls, 100% per-call HARNESS_SPI_HOME env
       );
     }
     const elapsedMs = performance.now() - started;
-    assert.ok(elapsedMs < 250, `Expected 6 warm MCP worker calls in < 250ms, took ${elapsedMs.toFixed(1)}ms`);
+    t.diagnostic(`Six warm MCP calls: ${elapsedMs.toFixed(1)}ms`);
+    assert.equal(children.length, 1);
+    assert.equal(replies, 6);
+    assert.equal(worker.exitCode, null);
+    assert.equal(worker.signalCode, null);
 
     // Verify one-shot fallback when HARNESS_SPI_MCP_WORKER === '0'
     const fallbackRes = await callMcp<SemverCheckResult>(
@@ -105,6 +123,8 @@ test('Warm MCP worker-stdio: fast warm calls, 100% per-call HARNESS_SPI_HOME env
     assert.equal(fallbackRes.ok, true);
     assert.equal(fallbackRes.satisfies, true);
     assert.equal(fallbackRes.channelMatch, true);
+    assert.equal(children.length, 2);
+    assert.equal(children[1]?.spawnargs[2], 'semver');
   } finally {
     closeMcpCliWorker();
     fs.rmSync(tmpA, { recursive: true, force: true });
@@ -112,10 +132,13 @@ test('Warm MCP worker-stdio: fast warm calls, 100% per-call HARNESS_SPI_HOME env
   }
 });
 
-test('Parallel compare + Single-Fetch Contract URI validation: 3 x 120ms providers finish < 300ms with exactly 1 HTTP contract fetch', async () => {
+test('Compare overlaps all three exec providers and fetches the contract exactly once', async (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hspi-cmp-par-'));
   const env: NodeJS.ProcessEnv = { ...process.env, HOME: tmp, HARNESS_SPI_HOME: path.join(tmp, 'spi-home') };
 
+  const providerIds = ['bench-alpha', 'bench-beta', 'bench-gamma'] as const;
+  const waiting = new Map<string, http.ServerResponse>();
+  let peakConcurrent = 0;
   let contractFetchHits = 0;
   const benchContract = {
     id: 'acme.com/latency-bench@1',
@@ -150,6 +173,18 @@ test('Parallel compare + Single-Fetch Contract URI validation: 3 x 120ms provide
   };
 
   const srv = http.createServer((req, res) => {
+    // Hold each provider at a barrier until all three requests overlap. A serial
+    // or two-at-a-time implementation cannot release it before the exec deadline.
+    const provider = providerIds.find(id => req.url === `/ready/${id}`);
+    if (provider && !waiting.has(provider)) {
+      waiting.set(provider, res);
+      res.once('close', () => waiting.delete(provider));
+      peakConcurrent = Math.max(peakConcurrent, waiting.size);
+      if (waiting.size === providerIds.length) {
+        for (const response of waiting.values()) response.end();
+      }
+      return;
+    }
     if (req.url === '/contracts/latency-bench.json') {
       contractFetchHits += 1;
       res.setHeader('content-type', 'application/json');
@@ -163,18 +198,26 @@ test('Parallel compare + Single-Fetch Contract URI validation: 3 x 120ms provide
   const contractUrl = `http://127.0.0.1:${(srv.address() as AddressInfo).port}/contracts/latency-bench.json`;
 
   try {
-    // Write a tiny exec provider script that sleeps 120ms before replying with a valid WireResponseEnvelope
+    // Start the simulated work only after every process has received its request.
     const providerScript = path.join(tmp, 'sleep-provider.mjs');
     fs.writeFileSync(
       providerScript,
-      `import readline from 'node:readline';
+      `import http from 'node:http';
+import readline from 'node:readline';
 const workerId = process.argv[2] || 'worker';
-const delayMs = Number(process.argv[3] || 120);
+const readyUrl = process.argv[3];
 const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
 for await (const line of rl) {
   if (!line.trim()) continue;
   const req = JSON.parse(line);
-  await new Promise((r) => setTimeout(r, delayMs));
+  await new Promise((resolve, reject) => {
+    http.get(readyUrl, (response) => {
+      response.resume();
+      if (response.statusCode !== 200) reject(new Error('Unexpected provider at barrier'));
+      response.once('end', resolve);
+    }).once('error', reject);
+  });
+  await new Promise((r) => setTimeout(r, 120));
   const resp = {
     spi: '0.2',
     id: req.id,
@@ -189,7 +232,6 @@ for await (const line of rl) {
       'utf8',
     );
 
-    const providerIds = ['bench-alpha', 'bench-beta', 'bench-gamma'] as const;
     for (const pid of providerIds) {
       registerProvider(
         {
@@ -201,7 +243,7 @@ for await (const line of rl) {
           transport: 'exec',
           exec: {
             command: process.execPath,
-            args: [providerScript, pid, '120'],
+            args: [providerScript, pid, new URL(`/ready/${pid}`, contractUrl).href],
             timeoutMs: 5000,
           },
         },
@@ -223,6 +265,11 @@ for await (const line of rl) {
     );
     const elapsedMs = performance.now() - started;
 
+    assert.equal(
+      peakConcurrent,
+      providerIds.length,
+      `Peak concurrent providers: ${peakConcurrent}. Runs: ${JSON.stringify(cmp.runs)}`,
+    );
     assert.equal(cmp.ok, true, JSON.stringify(cmp));
     assert.equal(cmp.runs.length, 3);
     assert.deepEqual(
@@ -237,19 +284,14 @@ for await (const line of rl) {
       assert.deepEqual(run.output, { worker: run.provider, doubled: 42 });
     }
 
-    // Proof 1: Parallel fan-out via Promise.all (sequential 3 x 120ms would take >= 360ms)
-    assert.ok(
-      elapsedMs < 340,
-      `Expected parallel compare across 3x120ms providers to finish in < 340ms, took ${elapsedMs.toFixed(1)}ms`,
-    );
-
-    // Proof 2: Single-fetch Contract URI resolution across compare + 3 invokes + 6 envelope validations
+    t.diagnostic(`Three concurrent providers including startup: ${elapsedMs.toFixed(1)}ms`);
     assert.equal(
       contractFetchHits,
       1,
       `Expected counting Contract URI server to be hit exactly 1 time during compare, got ${contractFetchHits}`,
     );
   } finally {
+    srv.closeAllConnections();
     await new Promise<void>((r) => srv.close(() => r()));
     fs.rmSync(tmp, { recursive: true, force: true });
   }

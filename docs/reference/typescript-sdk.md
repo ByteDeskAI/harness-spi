@@ -6,8 +6,8 @@ status: stable
 tags: [reference, typescript, sdk, developer, middleware, provider, generics]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-12T21:39:18Z"
-stale_after: "2027-06-12T21:39:18Z"
+  at: "2026-12-13T22:20:00Z"
+stale_after: "2027-06-13T22:20:00Z"
 ---
 
 The examples use Node.js 22.18 or later and `.mts` files in the source checkout root. The runtime and client use the standard library. See [the quickstart](../getting-started/quickstart.md) for local registrations and the [consumer walkthrough](../workflows/consumer.md) for a first typed call.
@@ -284,5 +284,9 @@ Hybrid implementations declare `projectedOps`, `mutatingOps`, `opRouting`, `stat
 | Handle events | `spi.events.create`, `publish`, `subscribe`, `unsubscribe`, `listSubscriptions` and `suppress` |
 | Inspect or release workers | `getExecPoolStats()` and `closeAllExecPools()` |
 | Reset descriptor and binding caches | `clearContainerCache()` |
+
+## Exec worker recovery
+
+When an active request times out, the exec pool evicts the stalled worker and returns a retryable `TIMEOUT`. The next request may need to start a new process, so allow for startup when choosing a provider timeout. A delayed close or error from the previous worker leaves the replacement available for subsequent requests.
 
 For cross-language integration see [SDK generation](../workflows/codegen.md). For command equivalents see [CLI and MCP](cli-and-mcp.md).

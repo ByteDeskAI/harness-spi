@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { observeChildren } from './observed-children.mts';
 import {
   bindContract,
   checkDescriptorHealth,
@@ -49,7 +51,8 @@ interface PidEchoResult {
   readonly version: string;
 }
 
-test('Warm ExecTransport reuses same child PID across 5 NDJSON calls, respawns on mtime change, and supports one-shot scripts + timeouts', async () => {
+test('Warm ExecTransport reuses same child PID across 5 NDJSON calls, respawns on mtime change, and supports one-shot scripts + timeouts', { timeout: 30_000 }, async (t) => {
+  const children = observeChildren(t);
   const { base, workspace, env } = makeTempContext();
   const customPool = new ExecWorkerPool();
   const transports = TransportRegistry.createDefault().register(new ExecTransport(customPool));
@@ -78,26 +81,25 @@ test('Warm ExecTransport reuses same child PID across 5 NDJSON calls, respawns o
 
     fs.writeFileSync(loopScript, buildLoopSource('v1'), { mode: 0o700 });
 
-    registerProvider(
-      {
-        contract: 'acme.com/pid-probe@1',
-        contractVersion: '1.0.0',
-        id: 'loop-prov',
-        features: ['ping'],
-        transport: 'exec',
-        exec: {
-          command: process.execPath,
-          args: [loopScript],
-          timeoutMs: 2000,
-          keepAliveMs: 10_000,
+    const registerLoop = (timeoutMs: number): void => {
+      registerProvider(
+        {
+          contract: 'acme.com/pid-probe@1',
+          contractVersion: '1.0.0',
+          id: 'loop-prov',
+          features: ['ping'],
+          transport: 'exec',
+          exec: { command: process.execPath, args: [loopScript], timeoutMs, keepAliveMs: 10_000 },
         },
-      },
-      { env },
-    );
+        { env },
+      );
+    };
+    const normalTimeoutMs = 2000;
+    registerLoop(normalTimeoutMs);
 
     const container = createSpiContainer({ env, workspaceRoot: workspace, transports });
 
-    // 1. 5 consecutive calls reuse the exact same child PID, with warm calls dramatically faster than cold spawn
+    // 1. Five consecutive calls reuse a single process, including its per-process sequence.
     const pids: number[] = [];
     const durations: number[] = [];
     for (let i = 1; i <= 5; i += 1) {
@@ -115,14 +117,14 @@ test('Warm ExecTransport reuses same child PID across 5 NDJSON calls, respawns o
 
     const coldMs = durations[0]!;
     const warmAvgMs = (durations[1]! + durations[2]! + durations[3]! + durations[4]!) / 4;
-    assert.ok(
-      warmAvgMs < Math.max(15, coldMs * 0.5),
-      `Expected warm calls (${warmAvgMs.toFixed(2)}ms avg) to be dramatically faster than cold spawn (${coldMs}ms)`,
-    );
+    t.diagnostic(`Cold exec: ${coldMs}ms, warm average: ${warmAvgMs.toFixed(2)}ms`);
+    assert.equal(children.length, 1);
+    assert.equal(children[0]?.pid, firstPid);
 
     const statsAfter5 = customPool.getStats();
     assert.equal(statsAfter5.totalSpawned, 1);
     assert.equal(statsAfter5.totalReused, 4);
+    assert.equal(statsAfter5.totalOneShotFallbacks, 0);
     assert.equal(statsAfter5.idleWorkers, 1);
 
     // 2. Updating script content / mtime on disk immediately evicts stale worker and spawns a new PID
@@ -138,23 +140,11 @@ test('Warm ExecTransport reuses same child PID across 5 NDJSON calls, respawns o
     assert.notEqual(secondPid, firstPid, 'Modified script mtime must spawn a fresh worker PID');
 
     // 3. Per-request timeout kills wedged worker, returns retryable TIMEOUT, and subsequent calls recover cleanly
-    registerProvider(
-      {
-        contract: 'acme.com/pid-probe@1',
-        contractVersion: '1.0.0',
-        id: 'loop-prov',
-        features: ['ping'],
-        transport: 'exec',
-        exec: {
-          command: process.execPath,
-          args: [loopScript],
-          timeoutMs: 150,
-          keepAliveMs: 10_000,
-        },
-      },
-      { env },
-    );
-
+    const stalled = children.find(child => child.pid === secondPid);
+    assert.ok(stalled);
+    const closed = once(stalled, 'close');
+    const beforeTimeout = customPool.getStats();
+    registerLoop(150);
     const timedOut = await container.invokeSingleton<PidEchoResult>(
       'acme.com/pid-probe@1',
       'ping',
@@ -165,10 +155,30 @@ test('Warm ExecTransport reuses same child PID across 5 NDJSON calls, respawns o
     assert.equal(timedOut.error?.code, 'TIMEOUT');
     assert.equal(timedOut.error?.retryable, true);
 
+    assert.match(timedOut.error.message, /timed out after 150ms/);
+    const evicted = customPool.getStats();
+    assert.equal(evicted.totalEvicted, beforeTimeout.totalEvicted + 1);
+    assert.equal(evicted.totalSpawned, beforeTimeout.totalSpawned);
+    assert.equal(evicted.activeWorkers, 0);
+    assert.equal(evicted.pendingRequests, 0);
+
+    // Only the wedged request gets the short deadline. Recovery includes a cold process start.
+    registerLoop(normalTimeoutMs);
     container.resetCircuits();
     const recovered = await container.invokeSingleton<PidEchoResult>('acme.com/pid-probe@1', 'ping', {});
-    assert.equal(recovered.ok, true);
-    assert.notEqual(recovered.result?.pid, secondPid);
+    assert.equal(recovered.ok, true, JSON.stringify(recovered.error));
+    assert.ok(recovered.result);
+    assert.notEqual(recovered.result.pid, secondPid);
+    assert.equal(recovered.result.seq, 1);
+    assert.equal(recovered.result.version, 'v2');
+    // Observe the old child's close handler before checking that its successor is still pooled.
+    await closed;
+    assert.equal(stalled.signalCode, 'SIGKILL');
+    assert.equal(customPool.getStats().idleWorkers, 1);
+    const next = await container.invokeSingleton<PidEchoResult>('acme.com/pid-probe@1', 'ping', {});
+    assert.equal(next.ok, true);
+    assert.deepEqual(next.result, { ...recovered.result, seq: 2 });
+    assert.equal(customPool.getStats().totalSpawned, beforeTimeout.totalSpawned + 1);
 
     // 4. One-shot scripts that exit immediately after 1 JSON line work 100% seamlessly (even with pool: true)
     const oneShotScript = path.join(base, 'oneshot-exit.mjs');
