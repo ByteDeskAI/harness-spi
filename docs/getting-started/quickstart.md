@@ -6,8 +6,8 @@ status: stable
 tags: [quickstart, voice-profile, cli, tck]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-12T15:00:00Z"
-stale_after: "2027-06-12T00:00:00Z"
+  at: "2026-12-13T22:08:00Z"
+stale_after: "2027-06-13T22:08:00Z"
 ---
 
 Use the examples that ship with Harness SPI. You need Git, Bash, Node.js 22.18 or later and npm. The CLI runs from the source checkout with the Node standard library. No registry account or external provider installation is required.
@@ -17,7 +17,7 @@ Use the examples that ship with Harness SPI. You need Git, Bash, Node.js 22.18 o
 Run these commands in a directory where `harness-spi` does not already exist. If you already have a fresh checkout, start at `npm run build:catalog` from its root. This command rebuilds `dist/catalog`.
 
 ```bash
-git clone https://github.com/ryanhelms/harness-spi.git
+git clone https://github.com/Helms-AI/harness-spi.git
 cd harness-spi
 npm run build:catalog
 ```

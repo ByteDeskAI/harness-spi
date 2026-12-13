@@ -1,5 +1,5 @@
 {
-  "$comment": "Vendored into ryanhelms/marketplace by CI; include only the catalog and server modules imported by the shipped runtime. Exclude generated catalogs, development tools and website sources.",
+  "$comment": "Vendored into Helms-AI/marketplace by CI; include only the catalog and server modules imported by the shipped runtime. Exclude generated catalogs, development tools and website sources.",
   "enabled": true,
   "test": "npm test",
   "output": [

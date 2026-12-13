@@ -42,12 +42,12 @@ describe('Core catalog', () => {
     }
     const catalog = JSON.stringify({ artifacts, searchEntries });
     expect(catalog).not.toMatch(
-      /referenceImplementations|ryanhelms\/|\.config\/harness-spi\/contracts\/[^<]|\/Users\/|providerDirectory|\.attestations/,
+      /referenceImplementations|(?:Helms-AI|ryanhelms)\/|\.config\/harness-spi\/contracts\/[^<]|\/Users\/|providerDirectory|\.attestations/,
     );
     // Derive implementation identities from the source specifications, so that
     // adding a reference to a contract also extends the isolation check.
     const references = JSON.stringify(CONTRACTS.map((c) => c.referenceImplementations));
-    for (const [, project] of references.matchAll(/ryanhelms\/([a-z0-9-]+)/g)) {
+    for (const [, project] of references.matchAll(/(?:Helms-AI|ryanhelms)\/([a-z0-9-]+)/g)) {
       if (project && project !== 'harness-spi' && !contracts.some((c) => c.id.startsWith(project + '-'))) {
         expect(catalog).not.toMatch(new RegExp('\\b' + project + '\\b', 'i'));
       }

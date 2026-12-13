@@ -58,7 +58,7 @@ function registerExecInstance(
     overrides: {
       ...(scriptPath ? { health: { mode: 'file-exists', path: scriptPath } } : {}),
       metadata: {
-        registeredBy: 'ryanhelms/harness-spi@0.7.1',
+        registeredBy: 'Helms-AI/harness-spi@0.7.1',
         registeredAt: new Date().toISOString(),
       },
     },

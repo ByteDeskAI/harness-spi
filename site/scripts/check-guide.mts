@@ -26,13 +26,13 @@ for (const [, tool] of tools) {
 let articles = 0;
 const outside =
   /\b(?:harness-detection|agent-bus|harness-coordinator|harness-router|plugin-forge|northstar|modsmith|mcp-app-developer|sbx-context)\b|https?:\/\/(?!harness-spi\.)[\w.-]+\.helms\.ai\b|\/Users\/[^/]+\//i;
-const shared = new Set(['harness-spi', 'marketplace', 'docs', 'tokens', 'ui', 'rulebook-global-hub']);
+const shared = new Set(['harness-spi', 'harness-spi-community', 'marketplace', 'docs', 'tokens', 'ui', 'rulebook-global-hub']);
 for (const file of readdirSync(output, { recursive: true, encoding: 'utf8' })) {
   if (!/\.(?:js|json|html|txt|css|svg)$/.test(file)) continue;
   const body = read(file);
   assert(!outside.test(body), 'Unexpected plugin or machine reference in ' + file);
-  for (const [, name] of body.matchAll(/\bryanhelms\/([\w.-]+)/gi)) {
-    assert(name && shared.has(name.replace(/\.git$/, '')), 'Unexpected project reference in ' + file);
+  for (const [, name] of body.matchAll(/(?<!@)\b(?:Helms-AI|ryanhelms)\/([\w.-]+)/gi)) {
+    assert(name && shared.has(name.replace(/\.(?:git)?$/, '')), 'Unexpected project reference in ' + file);
   }
   if (file.startsWith('docs-data/') && file.endsWith('.json')) {
     const key = file.slice('docs-data/'.length, -5);
