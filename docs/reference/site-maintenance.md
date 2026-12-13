@@ -6,8 +6,8 @@ status: stable
 tags: [website, deployment, template, okf, testing]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-13T22:00:00Z"
-stale_after: "2027-06-13T22:00:00Z"
+  at: "2026-12-13T22:30:00Z"
+stale_after: "2027-06-13T22:30:00Z"
 ---
 
 ## Build locally
@@ -108,6 +108,10 @@ The package sync job listens for `ryanhelms-package-published`, runs daily at 07
 The static pages show the core catalog for the site build. The [HTTP service](http-api.md) can separately serve machine clients requesting published records. The browser guide, its search results and its full text are independent of those records.
 
 ## Check the marketplace boundary
+
+The GitHub repository is [Helms-AI/marketplace](https://github.com/Helms-AI/marketplace). The registered catalog name remains `ryanhelms`. Keep these values aligned in the deployment config, site metadata and installer prompts.
+
+In Claude Code, add the repository with `claude plugin marketplace add Helms-AI/marketplace` and install with `claude plugin install harness-spi@ryanhelms`. In Codex, run `codex plugin marketplace add https://github.com/Helms-AI/marketplace` and enable `harness-spi@ryanhelms` in `/plugins`.
 
 The shared vendoring workflow uses `vendor.json` to copy files on plugin version changes. Website code and reference generators belong in `site/`, outside that list. A successful website deployment does not validate the published plugin.
 

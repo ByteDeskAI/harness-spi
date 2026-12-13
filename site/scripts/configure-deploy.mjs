@@ -521,7 +521,7 @@ export function configureDeploy({
   const wranglerSource = fs.existsSync(wranglerPath) ? fs.readFileSync(wranglerPath, 'utf8') : '';
   const current = existingDeploy.configured === true && existingDeploy.pluginName === inferredName &&
     /"main"\s*:\s*"[^"]+"/.test(wranglerSource) ? existingDeploy : null;
-  marketplace ??= current?.marketplace ?? 'ryanhelms/marketplace';
+  marketplace ??= current?.marketplace ?? 'Helms-AI/marketplace';
   marketplaceAlias ??= current?.marketplaceAlias ?? 'ryanhelms';
   const title = displayName || parentManifest?.displayName || toDisplayName(inferredName);
   const version = parentManifest?.version || existingSiteCfg.version || existingPkg.version || '0.1.0';

@@ -89,12 +89,12 @@
     {
       "path": "site/deploy.config.json",
       "owner": "shared",
-      "sha256": "97ad698a1c94243ad3da8cb79bd1d7e58887d307d5ca642386de74a21175c12c"
+      "sha256": "600644dc65908d790eca4c11c2784a11fde54522b7a1b750bf41eb9336b6d4cd"
     },
     {
       "path": "site/plugin.site.json",
       "owner": "shared",
-      "sha256": "5de41bad41075c0e560030e77c87a5e0264eda7a34ded88ecc8f711145f5ad1b"
+      "sha256": "dc1438b14dbbc3e62c2ebef4b79c2b0a0f5d4a242418afc720b89734985c1a7a"
     },
     {
       "path": "docs/index.md",
@@ -124,7 +124,7 @@
     {
       "path": "site/scripts/configure-deploy.mjs",
       "owner": "template",
-      "sha256": "0bbf96d70b8141b87bc2ad145953f758060a1620d398e6f44b550c08f16e2e34"
+      "sha256": "9a77d4051522a1d49e9ad497293d51f7520b1d9338eda7959f0a7c9c3cdd6686"
     },
     {
       "path": "site/scripts/sync-ryanhelms-deps.mjs",

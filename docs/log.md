@@ -2,6 +2,8 @@
 
 ## 2026-12-13
 
+- Updated the [Claude Code and Codex installation instructions](reference/site-maintenance.md#check-the-marketplace-boundary) to use `Helms-AI/marketplace` and retain the `ryanhelms` catalog alias.
+
 - Added [repository lifecycle checks](reference/site-maintenance.md#repository-lifecycle-checks) for staged metadata and read-only drift reports.
 
 - Version 0.14.1 corrects [official revision status](reference/http-api.md) on registry deployment without changing contract or TCK bytes.

@@ -1,4 +1,5 @@
 import config from '../plugin.site.json';
+import deploy from '../deploy.config.json';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App';
@@ -10,13 +11,31 @@ const TEST_META = {
   tag: 'v1.4.2',
   commit: 'abc1234',
   builtAt: '2026-12-10T18:00:00Z',
-  marketplace: 'ryanhelms/marketplace',
+  marketplace: 'Helms-AI/marketplace',
   source: 'plugin.json',
 };
 
 describe('Plugin site template', () => {
   beforeEach(() => {
     window.history.replaceState(null, '', '/');
+  });
+
+  it('uses the published GitHub repository and keeps the registered catalog alias', () => {
+    const marketplace = 'Helms-AI/marketplace';
+    const marketplaceAlias = 'ryanhelms';
+    for (const settings of [config, deploy]) {
+      expect(settings).toMatchObject({ marketplace, marketplaceAlias });
+    }
+    const plugin = `${config.name}@${marketplaceAlias}`;
+    const claude = config.harnesses.find(h => h.id === 'claude');
+    const codex = config.harnesses.find(h => h.id === 'codex');
+    expect(claude?.command).toBe(`claude plugin marketplace add ${marketplace} && claude plugin install ${plugin}`);
+    expect(codex?.command).toBe(`codex plugin marketplace add https://github.com/${marketplace}`);
+    for (const installer of [claude, codex]) {
+      expect(installer?.harnessPrompt).toContain(marketplace);
+      expect(installer?.harnessPrompt).toContain(plugin);
+    }
+    expect(codex?.note).toContain(plugin);
   });
 
   it('displays the live plugin version across header, build facts, and status bar', () => {

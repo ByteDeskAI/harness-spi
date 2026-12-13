@@ -4,7 +4,7 @@
   "version": "0.14.1",
   "headline": "One contract. Many providers.",
   "summary": "Harness SPI is an open Service Provider Interface for AI coding tools. Define a capability once, then discover, swap and verify local providers without changing your code.",
-  "marketplace": "ryanhelms/marketplace",
+  "marketplace": "Helms-AI/marketplace",
   "marketplaceAlias": "ryanhelms",
   "repository": "https://github.com/Helms-AI/harness-spi",
   "license": "MIT",
@@ -13,15 +13,15 @@
     {
       "id": "claude",
       "label": "Claude Code",
-      "harnessPrompt": "Register ryanhelms/marketplace in Claude Code and install Harness SPI.",
-      "command": "claude plugin marketplace add ryanhelms/marketplace && claude plugin install harness-spi@ryanhelms",
+      "harnessPrompt": "Add Helms-AI/marketplace to Claude Code and install harness-spi@ryanhelms.",
+      "command": "claude plugin marketplace add Helms-AI/marketplace && claude plugin install harness-spi@ryanhelms",
       "note": "If the marketplace is already registered, run only the install command. Restart Claude Code after installation."
     },
     {
       "id": "codex",
       "label": "OpenAI Codex",
-      "harnessPrompt": "Add the ryanhelms plugin marketplace from GitHub to Codex.",
-      "command": "codex plugin marketplace add https://github.com/ryanhelms/marketplace",
+      "harnessPrompt": "Add https://github.com/Helms-AI/marketplace to Codex and enable harness-spi@ryanhelms in /plugins.",
+      "command": "codex plugin marketplace add https://github.com/Helms-AI/marketplace",
       "note": "Enable harness-spi@ryanhelms in /plugins."
     },
     {

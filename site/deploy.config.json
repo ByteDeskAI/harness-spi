@@ -2,7 +2,7 @@
   "configured": true,
   "pluginName": "harness-spi",
   "repository": "https://github.com/Helms-AI/harness-spi",
-  "marketplace": "ryanhelms/marketplace",
+  "marketplace": "Helms-AI/marketplace",
   "marketplaceAlias": "ryanhelms",
   "sitePath": "site",
   "pluginPath": ".",
