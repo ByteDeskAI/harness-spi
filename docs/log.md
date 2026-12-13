@@ -3,6 +3,7 @@
 ## 2026-12-12
 
 - Switched [site deployment](reference/site-maintenance.md#deployment-boundary) to native GitHub package permissions, read-only setup checks and separate build and deployment jobs. The unified Worker and catalog seeding retain their own release steps.
+- Let the [primary header](reference/site-maintenance.md) span the full desktop width while keeping narrow-screen controls and content spacing intact.
 
 - [Version 0.11.0](reference/http-api.md#contribution-discovery) adds optional pull request discovery and [reviewed publishing](workflows/authoring-and-publishing.md#reviewed-contributions).
 - [Version 0.10.0](reference/typescript-sdk.md#bind-related-singleton-calls) adds optional provider binding for related singleton calls and dedicated ports. The [packaged MCP server](reference/site-maintenance.md#check-the-marketplace-boundary) reports the release version from the plugin manifest.

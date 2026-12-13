@@ -6,8 +6,8 @@ status: stable
 tags: [website, deployment, template, okf, testing]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-13T01:40:11Z"
-stale_after: "2027-06-13T01:40:11Z"
+  at: "2026-12-13T01:42:56Z"
+stale_after: "2027-06-13T01:42:56Z"
 ---
 
 ## Build locally
@@ -43,6 +43,8 @@ The website uses a copy of the shared `plugin-site-template` inside `site/`. The
 | Site routing and search extensions | `site/src/templates/GuideSite.tsx`, `Shell.tsx` and `site/src/organisms/GuideSearch.tsx` |
 | Interactive examples and release-specific catalog | `site/src/App.tsx`, `site/scripts/guide.ts`, `site/src/atlas/` and the bundled voice examples |
 | Worker entry point, bindings and asset routing | `site/wrangler.jsonc` and `site/worker/` |
+
+The primary header spans the viewport. Desktop tools and the site identity sit one `--space-5` inset from the edges. Page content keeps its own maximum width. Narrow screens retain the compact spacing and second navigation row.
 
 ## Reuse the guide pattern
 
