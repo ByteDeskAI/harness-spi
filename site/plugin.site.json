@@ -1,7 +1,7 @@
 {
   "name": "harness-spi",
   "displayName": "Harness SPI",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "headline": "One contract. Many providers.",
   "summary": "Harness SPI is an open Service Provider Interface for AI coding tools. Define a capability once, then discover, swap and verify local providers without changing your code.",
   "marketplace": "ryanhelms/marketplace",
@@ -77,6 +77,11 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.14.0",
+      "date": "2026-12-13",
+      "summary": "Plugin Lifecycle 0.2 adds inspection, drift detection, deterministic previews, guarded apply and release evidence schemas alongside 0.1."
+    },
     {
       "version": "0.13.0",
       "date": "2026-12-13",

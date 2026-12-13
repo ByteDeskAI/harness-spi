@@ -200,6 +200,30 @@ export const guides: Guides = {
       'list-sessions': 'Show up to ten agent sessions.',
     },
   },
+  'plugin-lifecycle@0.2': {
+    summary: 'Review local changes and verify release evidence.',
+    guide: 'Check supported operations with inspect. Review conflicts and changes before approving a plan. The apply example uses a deliberately stale digest. Verify each publication target independently.',
+    inputs: {
+      inspect: { repoRoot: '.' },
+      diff: { repoRoot: '.' },
+      plan: { repoRoot: '.', intent: 'upgrade' },
+      adopt: { repoRoot: '.' },
+      repair: { repoRoot: '.', findingCodes: ['VERSION_DRIFT'] },
+      'prepare-release': { repoRoot: '.', version: '1.0.0' },
+      apply: { repoRoot: '.', intent: 'upgrade', planDigest: 'f'.repeat(64), approval: 'apply' },
+      'verify-release': { repoRoot: '.', version: '1.0.0', revision: 'a'.repeat(40), targets: ['marketplace'] },
+    },
+    prompts: {
+      inspect: 'List supported operations and adoption state.',
+      diff: 'Compare files with the local baseline.',
+      plan: 'Preview an upgrade.',
+      adopt: 'Preview adoption without editing files.',
+      repair: 'Preview a version drift repair.',
+      'prepare-release': 'Preview local changes for version 1.0.0.',
+      apply: 'Confirm that a stale approval is rejected in a disposable checkout.',
+      'verify-release': 'Check marketplace provenance for this version and revision.',
+    },
+  },
   'plugin-lifecycle@0.1': {
     summary: 'Audit a repository and check deployment configuration, versions and vendored files.',
     guide:

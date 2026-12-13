@@ -2,6 +2,8 @@
 
 ## 2026-12-13
 
+- Version 0.14.0 adds [Plugin Lifecycle 0.2](reference/contracts-and-registry.md#plugin-lifecycle) schemas and conformance checks while retaining 0.1.
+
 - Version 0.13.0 adds [TCK negative and composition checks](reference/cli-and-mcp.md#test-a-call-without-installing-a-provider), [runtime lockfile enforcement](workflows/security.md#separate-the-evidence) with optional provider entrypoint SHA-256 pinning, and [schema-driven Studio Playground synthesis](workflows/studio.md#walk-through-the-five-tabs).
 
 - Version 0.12.0 adds [session wakeup](reference/contracts-and-registry.md#session-wakeup) with explicit host approval and correlated receipts.

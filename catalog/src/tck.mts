@@ -1,3 +1,4 @@
+import { lifecycleSuite } from "./lifecycle.mts";
 import { wakeupSuite } from "./wakeup.mts";
 // Data-driven Technology Compatibility Kit (TCK) conformance suites for all 6 standard contracts.
 // Includes executable checks, golden fixtures (seeding mocks + codegen TCK tests), negative cases, and composition checks.
@@ -10,6 +11,7 @@ const rulebookRemote = `https://github.com/ryanhelms/${rulebookHub}.git`;
 
 export const TCK_SUITES: Record<string, TckSuite> = {
   "session-wakeup@1": wakeupSuite,
+  "plugin-lifecycle@0.2": lifecycleSuite,
   'harness-discovery@1': {
     spiVersion: '0.2',
     contract: 'harness-discovery@1',

@@ -1,3 +1,4 @@
+import { lifecycle } from "./lifecycle.mts";
 import { wakeup } from "./wakeup.mts";
 // Standard Capability Contracts — Single Source of Truth with models ($defs), typed events[].payload, errors, stateProjection, and AI hints.
 import type { ContractJsonSchema, ContractSpecification } from '../../lib/types.mts';
@@ -35,6 +36,7 @@ const deliveryResult = {
 
 export const CONTRACTS: readonly ContractSpecification[] = [
   wakeup,
+  lifecycle,
   {
     id: 'harness-discovery@1',
     name: 'Harness Discovery',

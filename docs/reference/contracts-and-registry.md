@@ -1,13 +1,13 @@
 ---
 type: Reference
 title: "Standard contracts and registry"
-description: "All 12 standard contracts and 47 operations in this release, with links to schemas, examples, failure behavior and conformance tests."
+description: "All 13 standard contracts and 55 operations in this release, with links to schemas, examples, failure behavior and conformance tests."
 status: stable
 tags: [contracts, reference, tck, compatibility, registry]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-13T07:00:00Z"
-stale_after: "2027-06-13T07:00:00Z"
+  at: "2026-12-13T18:00:00Z"
+stale_after: "2027-06-13T18:00:00Z"
 ---
 
 ## Choose a contract
@@ -27,7 +27,17 @@ The [registry](https://harness-spi.helms.ai/registry) contains the definitions s
 | [`dlp-sanitizer@0.1`](https://harness-spi.helms.ai/registry/dlp-sanitizer@0.1) | 0.1.0 | pipeline | fail-closed | [`scan-payload`](https://harness-spi.helms.ai/registry/dlp-sanitizer@0.1/scan-payload), [`redact-payload`](https://harness-spi.helms.ai/registry/dlp-sanitizer@0.1/redact-payload) |
 | [`agent-invocation@0.1`](https://harness-spi.helms.ai/registry/agent-invocation@0.1) | 0.1.0 | singleton | fail-open | [`list-targets`](https://harness-spi.helms.ai/registry/agent-invocation@0.1/list-targets), [`invoke-turn`](https://harness-spi.helms.ai/registry/agent-invocation@0.1/invoke-turn), [`fanout`](https://harness-spi.helms.ai/registry/agent-invocation@0.1/fanout), [`list-sessions`](https://harness-spi.helms.ai/registry/agent-invocation@0.1/list-sessions) |
 | [`plugin-lifecycle@0.1`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.1) | 0.1.0 | singleton | fail-open | [`audit`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.1/audit), [`scaffold`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.1/scaffold), [`validate-deploy`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.1/validate-deploy), [`configure-deploy`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.1/configure-deploy), [`bump-version`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.1/bump-version), [`vendor`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.1/vendor) |
+| [`plugin-lifecycle@0.2`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.2) | 0.2.0 | singleton | fail-closed | [`inspect`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.2/inspect), [`diff`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.2/diff), [`plan`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.2/plan), [`adopt`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.2/adopt), [`repair`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.2/repair), [`prepare-release`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.2/prepare-release), [`apply`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.2/apply), [`verify-release`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.2/verify-release) |
 | [`session-wakeup@1`](https://harness-spi.helms.ai/registry/session-wakeup@1) | 1.0.0 | singleton | fail-closed | [`capabilities`](https://harness-spi.helms.ai/registry/session-wakeup@1/capabilities), [`wake`](https://harness-spi.helms.ai/registry/session-wakeup@1/wake), [`status`](https://harness-spi.helms.ai/registry/session-wakeup@1/status) |
+
+## Plugin lifecycle
+
+Bind the experimental `plugin-lifecycle@0.2` separately. Existing 0.1 descriptors and consumers keep their original six operations. Check descriptor features and `inspect.operations` before using optional operations. A catalog entry alone says nothing about installed provider support.
+
+- Run `inspect`, `diff` and `plan` with a repository root. Missing baselines produce unknown drift. For planning, specify an intent of `upgrade`, `adopt`, `repair` or `prepare-release`. Only repair accepts finding codes and only release preparation accepts a version, which it requires.
+- Optional `adopt`, `repair` and `prepare-release` return the same read-only plan as the corresponding intent. Preserve unknown ownership and report conflicts. Sort repository-relative changes and conflicts consistently. Hash repository identity, normalized inputs, file snapshots, policy, conflicts and exact edits with SHA-256. Identical inputs and state must yield identical plans.
+- Only `apply` writes. After independent approval, repeat the plan inputs with the reviewed lowercase hexadecimal `planDigest` and `approval` set to `apply`. Recompute before writing. Reject malformed approval with `INVALID_PARAMS`, digest mismatch with `STALE_PLAN` and unresolved conflicts with `CONFLICT`. Run the TCK only in a disposable plugin checkout.
+- In 0.1, `vendor` with `checkOnly` validates. Even a successful validation, package build or workflow dispatch cannot establish that files were vendored or published. Require evidence of the actual destination contents and source revision. In 0.2, `verify-release` reads evidence for a nonempty list of distinct targets. Require the requested version and revision, exactly one result per target and verified evidence for every target. Pending, unknown and failed results leave the release incomplete.
 
 ## Session wakeup
 
