@@ -61,6 +61,20 @@ export const guides: Guides = {
     inputs: { collect: { repoRoot: '.', maxTokens: 500 } },
     prompts: { collect: 'Collect context for this repository with a limit of 500 tokens per contributor.' },
   },
+  'session-wakeup@1': {
+    summary: 'Ask a bound session for attention and inspect its receipt.',
+    guide: 'Check enabled modes first. Keep the same opaque identifier on retry. Only the local host can authorize a launch. An accepted request does not prove that work occurred.',
+    inputs: {
+      capabilities: {},
+      wake: { requestId: 'a'.repeat(64), mode: 'notify' },
+      status: { requestId: 'a'.repeat(64) },
+    },
+    prompts: {
+      capabilities: 'List the wake modes enabled for this session.',
+      wake: 'Send one notification to the bound test session.',
+      status: 'Read the receipt for that notification.',
+    },
+  },
   'agent-messaging@1': {
     summary: 'Inspect transport status and send structured messages to an agent or room.',
     guide:

@@ -22,9 +22,9 @@ afterEach(() => {
 
 describe('Core catalog', () => {
   it('keeps public entries local and every artifact and operation independently addressable', () => {
-    expect(artifacts).toHaveLength(49);
-    expect(contracts).toHaveLength(11);
-    expect(operationCount).toBe(44);
+    expect(artifacts).toHaveLength(51);
+    expect(contracts).toHaveLength(12);
+    expect(operationCount).toBe(47);
     const links = new Set(searchEntries.map((e) => e.href));
     expect(links.size).toBe(artifacts.length + operationCount);
     for (const item of artifacts) {
@@ -108,7 +108,7 @@ describe('Core catalog', () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
     visit('/registry');
-    expect(screen.getByRole('status')).toHaveTextContent('49 results');
+    expect(screen.getByRole('status')).toHaveTextContent('51 results');
     expect(screen.getByRole('link', { name: /pipeline 2/ })).toHaveAttribute(
       'href',
       '/registry?model=pipeline',

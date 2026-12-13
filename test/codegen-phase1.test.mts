@@ -40,8 +40,8 @@ test('Static seam invariant: lib/codegen-core imports zero SPI-specific modules'
   }
 });
 
-test('All 11 standard contracts populate models, events[].payload, errors, stateProjection, and tck.fixtures and pass lint', () => {
-  assert.equal(CONTRACTS.length, 11);
+test('All 12 standard contracts populate models, events[].payload, errors, stateProjection, and tck.fixtures and pass lint', () => {
+  assert.equal(CONTRACTS.length, 12);
   for (const contract of CONTRACTS) {
     const tck = TCK_SUITES[contract.id];
     assert.ok(tck, `Missing TCK suite for ${contract.id}`);

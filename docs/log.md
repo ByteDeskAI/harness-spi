@@ -2,6 +2,8 @@
 
 ## 2026-12-13
 
+- Version 0.12.0 adds [session wakeup](reference/contracts-and-registry.md#session-wakeup) with explicit host approval and correlated receipts.
+
 - Version 0.11.1 updates the [Rulebook Engine fixtures](reference/contracts-and-registry.md#rulebook-engine-revisions) to the public hub and preserves both 0.1.0 digests.
 - Switched the [project and site](reference/site-maintenance.md) to the public `plugin-full` pack from `ryanhelms/rulebook-global-hub` and regenerated the lockfile and harness instructions.
 
