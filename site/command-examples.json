@@ -1162,5 +1162,49 @@
   "node scripts/harness-spi.mts": {
     "harnessPrompt": "Show me the available Harness SPI subcommands and how to use them.",
     "command": "node scripts/harness-spi.mts --help"
+  },
+  "codegen add-target": {
+    "harnessPrompt": "Scaffold a Rust code generation target in a fresh new-target directory and report the result as JSON.",
+    "command": "harness-spi codegen add-target rust --out new-target --json"
+  },
+  "codegen verify-target": {
+    "harnessPrompt": "Verify the registered Python code generation target in a temporary directory and show the result as JSON.",
+    "command": "harness-spi codegen verify-target py --json"
+  },
+  "contract install-local": {
+    "harnessPrompt": "Install the reviewed contract and tests from draft/@example__voice-draft@1 in this workspace only.",
+    "command": "node scripts/harness-spi.mts contract install-local draft/@example__voice-draft@1 --scope workspace --workspace .",
+    "mcp": "{\"name\":\"spi_contract_install_local\",\"arguments\":{\"dir\":\"draft/@example__voice-draft@1\",\"scope\":\"workspace\",\"workspace\":\".\"}}"
+  },
+  "contract validate": {
+    "harnessPrompt": "Validate the contract and companion test suite in draft/@example__voice-draft@1.",
+    "command": "node scripts/harness-spi.mts contract validate draft/@example__voice-draft@1",
+    "mcp": "{\"name\":\"spi_contract_validate\",\"arguments\":{\"target\":\"draft/@example__voice-draft@1\"}}"
+  },
+  "go test ./...": "Run the Go tests for every package under this directory.",
+  "harness-spi codegen": {
+    "harnessPrompt": "Generate a TypeScript SDK and tests for voice-profile@0.1 in a fresh voice-sdk directory. Ask before replacing files.",
+    "command": "node scripts/harness-spi.mts codegen voice-profile@0.1 --lang ts --out voice-sdk",
+    "mcp": "{\"name\":\"spi_codegen\",\"arguments\":{\"contract\":\"voice-profile@0.1\",\"lang\":\"ts\",\"out\":\"voice-sdk\"}}"
+  },
+  "harness-spi providers sync-plugin": {
+    "harnessPrompt": "Preview which runnable providers this checkout’s capabilities manifest would register. Leave the registrations unchanged.",
+    "command": "node scripts/harness-spi.mts providers sync-plugin . --dry-run",
+    "mcp": "{\"name\":\"spi_plugin_sync\",\"arguments\":{\"dir\":\".\",\"dry_run\":true}}"
+  },
+  "npm run build:studio:refresh": "Refresh the Studio data and rebuild the Studio application.",
+  "npm run refresh:studio": "Refresh the Studio data once without starting a watcher.",
+  "npm run watch:studio": "Watch for changes and refresh Studio as I edit.",
+  "python3 -m unittest": "Discover and run the Python unit tests with Python 3.",
+  "semver check": {
+    "harnessPrompt": "Check whether 0.1.0 satisfies ^0.1.0 and matches the voice-profile@0.1 channel. Report each decision separately.",
+    "command": "node scripts/harness-spi.mts semver check 0.1.0 '^0.1.0' --channel voice-profile@0.1",
+    "mcp": "{\"name\":\"spi_semver_check\",\"arguments\":{\"version\":\"0.1.0\",\"range\":\"^0.1.0\",\"channel\":\"voice-profile@0.1\"}}"
+  },
+  "tsc --noEmit": "Check the TypeScript project for errors without writing compiled files.",
+  "validate descriptor|capabilities|envelope|bindings|plugin": {
+    "harnessPrompt": "Validate the plugin in this directory without running live conformance tests.",
+    "command": "node scripts/harness-spi.mts validate plugin .",
+    "mcp": "{\"name\":\"spi_validate_plugin\",\"arguments\":{\"dir\":\".\"}}"
   }
 }
