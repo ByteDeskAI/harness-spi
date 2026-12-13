@@ -2,6 +2,8 @@
 
 ## 2026-12-13
 
+- Added [repository lifecycle checks](reference/site-maintenance.md#repository-lifecycle-checks) for staged metadata and read-only drift reports.
+
 - Version 0.14.1 corrects [official revision status](reference/http-api.md) on registry deployment without changing contract or TCK bytes.
 
 - Version 0.14.0 adds [Plugin Lifecycle 0.2](reference/contracts-and-registry.md#plugin-lifecycle) schemas and conformance checks while retaining 0.1.

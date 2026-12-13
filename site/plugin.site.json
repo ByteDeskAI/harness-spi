@@ -36,7 +36,7 @@
     {
       "kind": "deploy",
       "name": "deploy-site.yml",
-      "summary": "GitHub Actions verifies the website and Worker before publishing from main. Catalog seeding runs separately when configured."
+      "summary": "GitHub Actions verifies the website and Worker before publishing from main. Catalog seeding runs separately when configured. A read-only Plugin Forge workflow checks repository drift on pull requests and weekly."
     },
     {
       "kind": "skill",

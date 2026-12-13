@@ -6,8 +6,8 @@ status: stable
 tags: [website, deployment, template, okf, testing]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-13T05:56:33Z"
-stale_after: "2027-06-13T05:56:33Z"
+  at: "2026-12-13T22:00:00Z"
+stale_after: "2027-06-13T22:00:00Z"
 ---
 
 ## Build locally
@@ -61,6 +61,14 @@ The Helms design system reaches the site through three versioned packages. In `s
 For a package release, check the proposed versions from the repository root with `npm --prefix site run sync:deps -- --dry-run`. A registry error stops the check before it writes manifests. For a local update, omit `--dry-run`, run `npm --prefix site install`, review the manifest and lockfile and run the checks below. Inspect both themes, keyboard focus, header wrapping and reduced motion.
 
 For changes to the shared layout itself, run `npm run sync:design -- --check ../harness-spi/site` from a sibling checkout of the canonical template. It compares the shared styles, shell, guide renderer, search and design tests. Use `--write` on a clean site checkout to apply eligible updates and review the diff. Reconcile package ranges and the entry point separately. The site's own routing, content, registry and Worker stay local.
+
+## Repository lifecycle checks
+
+Plugin Forge records repository identity, file hashes, ownership policy and migration history in `.forge/`. Review changes to these files alongside the files they describe. Investigate unexpected drift before refreshing a baseline.
+
+With Git hooks installed, `.githooks/pre-commit` runs the standalone `scripts/check-lifecycle.mts` against staged version and adoption metadata before the existing documentation checks. Run `node scripts/check-lifecycle.mts` from the repository root to repeat that check without installing Forge.
+
+The read-only `.github/workflows/forge-check.yml` runs Plugin Forge 0.14.0 on pull requests, on Mondays at 08:17 UTC and on manual dispatch. Review the job summary for drift and suggested fixes. Errors fail the check. Warnings remain visible. The workflow cannot apply changes or publish a release.
 
 ## Change and verify
 
