@@ -6,8 +6,8 @@ status: stable
 tags: [security, policy, dlp, credentials, permissions, validation, trust]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-12T15:00:00Z"
-stale_after: "2027-06-12T00:00:00Z"
+  at: "2026-12-13T08:30:00Z"
+stale_after: "2027-06-13T00:00:00Z"
 ---
 
 A contract tells you what an operation promises. Decide separately whether you trust the code, whether it may run in this environment and how to verify its result. These checks belong at different points in the call.
@@ -23,7 +23,7 @@ A contract tells you what an operation promises. Decide separately whether you t
 | Passing TCK | The executed checks passed against a specific suite | Skips, version alignment, edge cases and deployment policy |
 | Successful invocation | A result was returned | Schema validity, business meaning and any safety decision |
 
-Use a trusted registry origin. Check the authoritative URI, exact revision, TCK revision and [lockfile hashes](operations.md). A lock covers the definition and any recorded test suite. Verify executable artifacts independently. Verify signing support at the target before requiring signed content.
+Use a trusted registry origin. Check the authoritative URI, exact revision, TCK revision and [lockfile hashes](operations.md). A lock covers the definition, any recorded test suite, and optional pinned provider entrypoint SHA-256 digests (`lock generate --include-providers`). Enable `lockfileMode: 'strict'` (or `HARNESS_SPI_LOCKFILE_MODE=strict`) on `SpiContainer` to fail closed if a contract is unlocked or a pinned provider version or entrypoint digest drifts at runtime. Verify signing support at the target before requiring signed content.
 
 ## Before running a provider
 

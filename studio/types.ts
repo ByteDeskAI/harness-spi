@@ -182,6 +182,7 @@ export interface StudioComparisonResult {
 export interface StudioTckCheck {
   readonly id: string;
   readonly title: string;
+  readonly category?: 'descriptor' | 'check' | 'negative' | 'composition';
   readonly op?: string;
   readonly transport?: string;
   readonly durationMs?: number;

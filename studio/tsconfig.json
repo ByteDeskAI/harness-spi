@@ -16,5 +16,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["main.ts", "types.ts"]
+  "include": ["main.ts", "types.ts", "schema-sample.ts"]
 }

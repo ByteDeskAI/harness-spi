@@ -6,8 +6,8 @@ status: stable
 tags: [studio, mcp, explorer, playground, constructor, graph, tck]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-12T15:00:00Z"
-stale_after: "2027-06-12T00:00:00Z"
+  at: "2026-12-13T08:30:00Z"
+stale_after: "2027-06-13T00:00:00Z"
 ---
 
 Studio is the interactive MCP App packaged with Harness SPI. Open it in a host that supports MCP Apps (SEP-1865). The public website provides learning examples. The app runs in the context of your host and can access its configured catalog and local providers.
@@ -56,7 +56,7 @@ Playground parameters for the two bundled styles follow.
 {"text": "Prior to deployment, utilize the verification script."}
 ```
 
-Use an inline mock to examine a response shape without launching a registered implementation. Comparing registered providers executes each selected operation. A baseline difference can be expected even if both outputs conform.
+Use an inline mock to examine a response shape without launching a registered implementation. Playground synthesizes default input and mock output JSON dynamically from any contract's schemas and `$defs`/`models`—including community, federated, and local contracts—and the TCK tab labels positive, negative, and composition checks distinctly. Comparing registered providers executes each selected operation. A baseline difference can be expected even if both outputs conform.
 
 ## Know which actions persist
 

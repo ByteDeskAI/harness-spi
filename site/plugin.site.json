@@ -1,7 +1,7 @@
 {
   "name": "harness-spi",
   "displayName": "Harness SPI",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "headline": "One contract. Many providers.",
   "summary": "Harness SPI is an open Service Provider Interface for AI coding tools. Define a capability once, then discover, swap and verify local providers without changing your code.",
   "marketplace": "ryanhelms/marketplace",
@@ -77,6 +77,11 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.13.0",
+      "date": "2026-12-13",
+      "summary": "TCK runner now executes negative error checks, composition checks (pipeline-fail-fast-deny, pipeline-fail-closed, collection-isolation), and richer assertion predicates; SpiContainer adds opt-in runtime lockfile enforcement (warn/strict) with optional provider entrypoint SHA-256 pinning; Studio Playground synthesizes sample payloads generically from any contract schema."
+    },
     {
       "version": "0.12.0",
       "date": "2026-12-13",

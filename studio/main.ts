@@ -6,6 +6,7 @@ import {
   applyHostFonts,
   applyHostStyleVariables,
 } from '@modelcontextprotocol/ext-apps';
+import { synthesizeOperationOutput, synthesizeOperationParams } from './schema-sample.ts';
 import type {
   BaseObjectImplementation,
   ContractOperationSpec,
@@ -15,7 +16,6 @@ import type {
   StudioComparisonRun,
   StudioContractSummary,
   StudioHostContext,
-  StudioOperationSchema,
   StudioOutputDiff,
   StudioProviderSummary,
   StudioState,
@@ -29,7 +29,10 @@ import type {
   StudioVoicePreviewOutput,
 } from './types.ts';
 
-const app = new App({ name: 'Harness SPI Studio', version: '0.8.0' }, {});
+declare const __STUDIO_VERSION__: string;
+const STUDIO_VERSION: string = typeof __STUDIO_VERSION__ === 'string' ? __STUDIO_VERSION__ : '0.13.0';
+
+const app = new App({ name: 'Harness SPI Studio', version: STUDIO_VERSION }, {});
 
 let historySeq = 1;
 
@@ -92,253 +95,6 @@ function isStudioTab(val: unknown): val is StudioTab {
   return val === 'explorer' || val === 'graph' || val === 'playground' || val === 'constructor' || val === 'tck';
 }
 
-function sampleParamsForOp(contractId: string, opName: string, opDef?: ContractOperationSpec): Record<string, unknown> {
-  if (contractId === 'harness-discovery@1') {
-    if (opName === 'detect') return { scope: 'global' };
-    if (opName === 'resolve-homes') return {};
-    if (opName === 'get-harness') return { id: 'claude' };
-    if (opName === 'scan') return { scope: 'global' };
-  }
-  if (contractId === 'policy-guard@1') {
-    if (opName === 'evaluate-command') return { command: 'git status', cwd: '.', harness: 'claude' };
-    if (opName === 'evaluate-network') return { url: 'https://example.com', method: 'GET', harness: 'claude' };
-    if (opName === 'evaluate-file-write') return { path: 'README.md', harness: 'claude' };
-  }
-  if (contractId === 'context-provider@1' && opName === 'collect') {
-    return { repoRoot: '.', harness: 'claude', maxTokens: 1500 };
-  }
-  if (contractId === 'agent-messaging@1') {
-    if (opName === 'status') return {};
-    if (opName === 'send') return { to: '__tck_probe__', body: 'Hello from Harness SPI Studio Playground' };
-    if (opName === 'inbox') return { limit: 20 };
-    if (opName === 'rooms') return { includeArchived: false, limit: 20 };
-    if (opName === 'peers') return { status: 'online', limit: 50 };
-    if (opName === 'ack') return { messageId: 'tck-msg-1', status: 'handled' };
-    if (opName === 'webhook-verify') {
-      return {
-        payload: '{"event":"ping"}',
-        signature: 'sha256=0000000000000000000000000000000000000000000000000000000000000000',
-        timestamp: '1700000000',
-        maxSkewSeconds: 300,
-      };
-    }
-  }
-  if (contractId === 'rulebook-engine@0.1') {
-    if (opName === 'status') return { repoRoot: '.' };
-    if (opName === 'effective-rules') return { repoRoot: '.', harness: 'claude', scope: 'merged' };
-    if (opName === 'sync') return { repoRoot: '.', checkOnly: true };
-    if (opName === 'subscribe') return { source: '__tck_probe__', repoRoot: '.' };
-    if (opName === 'explain') return { ruleId: 'strict-typescript', repoRoot: '.' };
-  }
-  if (contractId === 'secret-provider@0.1') {
-    if (opName === 'resolve-env') return { names: ['__TCK_PROBE_SECRET__'], namespace: 'ci' };
-    if (opName === 'list-names') return {};
-    if (opName === 'provision') return { names: ['__TCK_PROBE_SECRET__'], target: '__tck_probe__', dryRun: true };
-    if (opName === 'health') return {};
-  }
-  if (contractId === 'dlp-sanitizer@0.1') {
-    if (opName === 'scan-payload') {
-      return {
-        text: 'Deployment notification for ops-oncall@example.com on host 10.24.0.12 (password=${VAULT_PASS})',
-        payload: { actor: 'devops@example.com', service: 'harness-spi', env: 'staging' },
-        direction: 'egress',
-        channel: 'cli',
-        failOnSeverity: 'high',
-      };
-    }
-    if (opName === 'redact-payload') {
-      return {
-        text: 'Notify devops@example.com after verification at https://status.example.com.',
-        payload: { contact: 'ops-oncall@example.org', service: 'harness-spi' },
-        replacement: '[REDACTED]',
-        direction: 'egress',
-        channel: 'cli',
-      };
-    }
-  }
-  if (contractId === 'agent-invocation@0.1') {
-    if (opName === 'list-targets') return { harness: null, includeUnavailable: true };
-    if (opName === 'invoke-turn') return { prompt: 'TCK health ping', cwd: '.', readOnly: true, timeoutMs: 5000 };
-    if (opName === 'fanout') return { targets: ['default'], prompt: 'TCK fanout ping', cwd: '.', readOnly: true, timeoutMs: 5000, maxConcurrency: 2 };
-    if (opName === 'list-sessions') return { limit: 10 };
-  }
-  if (contractId === 'plugin-lifecycle@0.1') {
-    if (opName === 'audit') return { repoRoot: '.', strict: false };
-    if (opName === 'scaffold') {
-      return {
-        name: 'sample-plugin',
-        dir: '/tmp/harness-spi-scaffold-preview',
-        template: 'minimal',
-        description: 'Sample scaffold validation preview',
-      };
-    }
-    if (opName === 'validate-deploy') return { repoRoot: '.' };
-    if (opName === 'configure-deploy') return { repoRoot: '.', dryRun: true };
-    if (opName === 'bump-version') return { repoRoot: '.', version: 'patch', dryRun: true };
-    if (opName === 'vendor') return { repoRoot: '.', checkOnly: true };
-  }
-  if (contractId === 'harness-catalog@1') {
-    if (opName === 'list-definitions') return {};
-  }
-  if (contractId === 'voice-profile@0.1') {
-    if (opName === 'get-profile') return {};
-    if (opName === 'render-directives') {
-      return {
-        audience: 'software engineers',
-        channel: 'cli',
-        task: 'explain how to verify and roll back a failed production deployment',
-        intensity: 1.0,
-      };
-    }
-    if (opName === 'transform-text') {
-      return {
-        text: 'Prior to commencing the deployment procedure, it is important to note that personnel must utilize the verification script in order to ascertain whether the configuration was validated properly — because in the event that any check fails, the rollback pipeline will be automatically triggered to facilitate rapid remediation.',
-        audience: 'developers',
-        contentType: 'procedural',
-      };
-    }
-    if (opName === 'audit-text') {
-      return {
-        text: 'Please be advised that at this point in time personnel are required to utilize the verification script prior to commencing a deployment, and could potentially circle back later to conduct an evaluation of the remediation.',
-        contentType: 'procedural',
-      };
-    }
-  }
-  const inputSchema = opDef?.inputSchema as StudioOperationSchema | undefined;
-  const props = inputSchema?.properties || {};
-  const required = inputSchema?.required || [];
-  const sample: Record<string, unknown> = {};
-  for (const [k, def] of Object.entries(props)) {
-    if (def?.default !== undefined) sample[k] = def.default;
-    else if (Array.isArray(def?.enum) && def.enum.length > 0) sample[k] = def.enum[0];
-    else if (required.includes(k)) {
-      const t = Array.isArray(def?.type) ? def.type[0] : def?.type;
-      if (t === 'boolean') sample[k] = true;
-      else if (t === 'number' || t === 'integer') sample[k] = 1;
-      else if (t === 'array') sample[k] = [];
-      else if (t === 'object') sample[k] = {};
-      else sample[k] = `sample-${k}`;
-    }
-  }
-  return sample;
-}
-
-function sampleOutputForOp(contractId: string, opName: string, opDef?: ContractOperationSpec): Record<string, unknown> {
-  if (contractId === 'harness-discovery@1') {
-    if (opName === 'detect') {
-      return {
-        detectedIds: ['claude', 'cursor'],
-        harnesses: {
-          claude: { configDir: '~/.claude', adapter: 'claude' },
-          cursor: { configDir: '~/.cursor', adapter: 'cursor' },
-        },
-        updatedAt: null,
-      };
-    }
-    if (opName === 'resolve-homes') return { homes: { claude: '~/.claude', cursor: '~/.cursor' }, updatedAt: null };
-    if (opName === 'get-harness') return { harness: { id: 'claude', configDir: '~/.claude', adapter: 'claude' } };
-  }
-  if (contractId === 'policy-guard@1') {
-    return { decision: 'allow', reason: 'Mock stage approved', ruleId: 'mock-allow-1' };
-  }
-  if (contractId === 'harness-catalog@1') {
-    return { definitions: [{ id: 'mock-ide', name: 'Mock AI IDE', vendor: 'Sandbox' }] };
-  }
-  if (contractId === 'context-provider@1') {
-    return { items: [{ id: 'mock-ctx', priority: 100, tokens: 42, markdown: '# Mock Context\nReady.' }] };
-  }
-  if (contractId === 'agent-messaging@1') {
-    if (opName === 'status') return { connected: true, identity: 'mock-agent', transport: 'mock' };
-    if (opName === 'send') return { delivered: true, messageId: 'msg_mock_1' };
-    if (opName === 'rooms') {
-      return {
-        rooms: [{ id: 'general', name: 'General', topic: 'Swarm coordination', memberCount: 2, members: ['claude', 'codex'] }],
-      };
-    }
-    if (opName === 'peers') {
-      return { peers: [{ id: 'codex', name: 'Codex Worker', harness: 'codex', status: 'online', rooms: ['general'] }] };
-    }
-    if (opName === 'ack') {
-      return { acknowledged: true, messageId: 'msg_mock_1', acknowledgedAt: new Date().toISOString() };
-    }
-    if (opName === 'webhook-verify') {
-      return { valid: true, reason: null, verifiedAt: new Date().toISOString() };
-    }
-  }
-  if (contractId === 'voice-profile@0.1') {
-    if (opName === 'get-profile') {
-      return {
-        profileId: 'mock-voice',
-        name: 'Mock Voice Profile',
-        standard: 'Custom Mock Style',
-        tone: 'neutral',
-        pace: 'measured',
-        readingGradeTarget: 8,
-        maxSentenceWords: 18,
-        activeVoiceRequired: true,
-        jargonPolicy: 'plain-everyday',
-        formattingRules: ['Keep sentences short.'],
-        principles: ['Be clear and direct.'],
-      };
-    }
-    if (opName === 'render-directives') {
-      return {
-        profileId: 'mock-voice',
-        standard: 'Custom Mock Style',
-        systemPrompt: 'Write clearly and concisely.',
-        doRules: ['Use active voice.'],
-        dontRules: ['Avoid jargon.'],
-        checklist: ['Is the main point first?'],
-      };
-    }
-    if (opName === 'transform-text') {
-      return {
-        profileId: 'mock-voice',
-        standard: 'Custom Mock Style',
-        originalText: 'Sample input.',
-        transformedText: 'Run the check script before you deploy. If it fails, rollback runs automatically.',
-        appliedRules: ['MOCK-SIMPLIFY'],
-        metrics: {
-          wordCountBefore: 48,
-          wordCountAfter: 14,
-          sentenceCountBefore: 1,
-          sentenceCountAfter: 2,
-          avgSentenceWordsBefore: 48,
-          avgSentenceWordsAfter: 7,
-          estimatedGradeBefore: 18.2,
-          estimatedGradeAfter: 5.4,
-          readingTimeSecAfter: 4,
-        },
-      };
-    }
-    if (opName === 'audit-text') {
-      return {
-        profileId: 'mock-voice',
-        standard: 'Custom Mock Style',
-        score: 88,
-        passed: true,
-        violations: [],
-        metrics: { wordCount: 20, sentenceCount: 2, avgSentenceWords: 10, maxSentenceWordsFound: 12, estimatedGrade: 7.2 },
-      };
-    }
-  }
-  const outputSchema = opDef?.outputSchema as StudioOperationSchema | undefined;
-  const props = outputSchema?.properties || {};
-  const sample: Record<string, unknown> = {};
-  for (const [k, def] of Object.entries(props)) {
-    if (Array.isArray(def?.enum) && def.enum.length > 0) sample[k] = def.enum[0];
-    else {
-      const t = Array.isArray(def?.type) ? def.type[0] : def?.type;
-      if (t === 'array') sample[k] = [];
-      else if (t === 'object') sample[k] = {};
-      else if (t === 'boolean') sample[k] = true;
-      else if (t === 'number' || t === 'integer') sample[k] = 0;
-      else sample[k] = 'mock';
-    }
-  }
-  return Object.keys(sample).length > 0 ? sample : { ok: true };
-}
-
 function syncPlaygroundCompareSelection(): void {
   const registered: string[] = (state.providers?.providers || [])
     .filter((p: StudioProviderSummary) => p.contract === state.playgroundContract)
@@ -355,9 +111,9 @@ function selectPlaygroundOp(contractId: string, opName: string, resetSample = tr
   const spec = state.contractCache[contractId] || (state.contractDetail?.id === contractId ? state.contractDetail : null);
   const opDef = spec?.operations?.[opName];
   if (resetSample) {
-    state.playgroundParamsText = JSON.stringify(sampleParamsForOp(contractId, opName, opDef), null, 2);
+    state.playgroundParamsText = JSON.stringify(synthesizeOperationParams(spec, opName, opDef), null, 2);
     state.playgroundParamsError = null;
-    state.playgroundMockText = JSON.stringify(sampleOutputForOp(contractId, opName, opDef), null, 2);
+    state.playgroundMockText = JSON.stringify(synthesizeOperationOutput(spec, opName, opDef), null, 2);
   }
   syncPlaygroundCompareSelection();
 }
@@ -982,7 +738,7 @@ function renderTck(): string {
               .map(
                 (chk: StudioTckCheck) => `<div class="check-row">
                   <div>
-                    <strong>${esc(chk.id)}</strong> — ${esc(chk.title)}
+                    <strong>${esc(chk.id)}</strong>${chk.category && chk.category !== 'check' ? ` <span class="pill">${esc(chk.category)}</span>` : ''} — ${esc(chk.title)}
                     <div class="muted">${esc(chk.detail)} ${chk.durationMs !== undefined ? `(${chk.durationMs}ms)` : ''}</div>
                   </div>
                   <span class="pill ${chk.skipped ? 'warn' : chk.passed ? 'ok' : 'err'}">${chk.skipped ? 'SKIP' : chk.passed ? 'PASS' : 'FAIL'}</span>
@@ -1433,7 +1189,7 @@ function render(): void {
       <div class="topbar">
         <div class="brand">
           <span>Harness SPI Studio</span>
-          <span class="pill">v0.5</span>
+          <span class="pill">v${esc(STUDIO_VERSION)}</span>
           ${state.loading ? '<span class="pill warn">Syncing...</span>' : ''}
         </div>
         <div class="tabs">

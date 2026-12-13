@@ -6,8 +6,8 @@ status: stable
 tags: [reference, cli, mcp, validation, semver, tck, codegen, configuration]
 generated:
   by: "process:harness-spi-reference"
-  at: "2026-12-12T12:00:00Z"
-stale_after: "2027-06-12T00:00:00Z"
+  at: "2026-12-13T08:30:00Z"
+stale_after: "2027-06-13T00:00:00Z"
 ---
 
 The command line lets you inspect a contract, run local implementations, generate code and verify a workspace. The [MCP server](mcp-tools.md) translates tool calls into these same actions. Registry reads and writes use the [HTTP API](http-api.md).
@@ -100,9 +100,9 @@ The injected operation succeeds. The response fails validation because `profileI
 
 | Command | Options and result |
 | --- | --- |
-| `invoke <ref> <op>` | Supply `--params` as a JSON object. Choose `--provider auto`, a registered ID, or `inline-mock` with `--mock-json`. Review `provider`, `tier`, `transport`, `output`, `error` and `validation`. |
+| `invoke <ref> <op>` | Supply `--params` as a JSON object. Choose `--provider auto`, a registered ID, or `inline-mock` with `--mock-json`. Optionally enforce `harness-spi.lock.json` via `--lockfile-mode off\|warn\|strict` and `--lockfile <file>`. Review `provider`, `tier`, `transport`, `output`, `error` and `validation`. |
 | `compare <ref> <op>` | Use `--providers` for a comma-separated list, `--params` for shared JSON and `--mock-json` for a fixture. Omission of the list can execute every registered candidate. Inspect `runs` against `baselineProvider` and check `summary.failed`. |
-| `verify <ref> [provider]` | Run the Technology Compatibility Kit (TCK). Supply `--descriptor` for a file or `--provider` for an ID. Pin with `--contract-version` or `--version`. Inspect the actual suite revision, since a missing pinned suite may fall back to the floating one. |
+| `verify <ref> [provider]` | Run the Technology Compatibility Kit (TCK), including `negative[]` error checks and `compositionChecks[]` (`pipeline-fail-fast-deny`, `pipeline-fail-closed`, `collection-isolation`). Supply `--descriptor` for a file or `--provider` for an ID. Pin with `--contract-version` or `--version`, enforce optional negative cases with `--strict-negative`, or skip composition checks with `--no-composition`. |
 | `events test <contract>` | Supply `--type`, `--subject` and `--data` as appropriate. This dispatches to local subscriptions and can run handlers. |
 
 All four accept `--contract` in place of the first positional argument. Invoke and compare accept `--op`, `--range` (also `--contract-range`), `--workspace` and `--no-validate-output`. Verify accepts `--workspace`. For automatic invocation, `--cardinality` selects `singleton`, `collection` or `pipeline`. Use `--policy` and `--fail-mode` for pipelines. An explicit provider runs that descriptor directly.
@@ -117,7 +117,7 @@ Invocation checks schemas **after execution** when the spec is available. Disabl
 | `providers register --file <path>` | Write a local descriptor. A positional file or `--json-input` is also accepted. Review the descriptor and executable first. |
 | `providers unregister <contract> <provider>` | Remove a registration. Named forms are `--contract` and `--provider`. |
 | `providers sync-plugin [dir]` | Read `capabilities.json`. Supports `--dir`, `--path`, `--workspace`, `--dry-run` and `--prune`. Preview pruning before applying it. A list of supported transports alone cannot create a runnable descriptor. |
-| `explain [contract]` | Review `traces` and skipped candidates. Supports `--contract`, `--range`, `--include-prerelease`, `--cardinality` and `--workspace`. |
+| `explain [contract]` | Review `traces` and skipped candidates. Supports `--contract`, `--range`, `--include-prerelease`, `--cardinality`, `--lockfile-mode off\|warn\|strict`, `--lockfile <file>` and `--workspace`. |
 | `bind <contract> [provider]` | Save a provider ID or choose `builtin`, `disabled` or `auto`. Supports `--contract`, `--provider`, `--range`, `--order`, `--disabled`, `--mode`, `--fail-mode`, `--scope` and `--workspace`. |
 | `doctor` | Inspect `issues`, `sockets` and cached catalogs. Warnings can coexist with `ok: true`. Adding `--prune` deletes descriptors reported as unhealthy. |
 
@@ -152,8 +152,8 @@ The first command returns a plan. Code generation writes files and returns `file
 - `construct plan --contract <ref>` also accepts a positional reference. Choose `--role` from `provider`, `consumer`, `extension-contributor` or `pipeline-guard`. Options include `--version`, `--plugin-name`, `--provider-id`, `--lang`, `--transport` and `--features`. Defaults are provider, ESM and exec.
 - `codegen <ref>` also accepts `--contract` or `--uri`. Select `--lang ts`, `py`, `go` or `bridge`. Options include `--out` (alias `--dir`), `--version`, `--range`, `--package-name`, `--provider-id`, `--plugin-name`, `--transport` and `--no-spi`. The final flag omits SPI integration files. Always choose a dedicated output directory because generation can replace files. See [language examples](../workflows/codegen.md).
 - `codegen add-target <lang>` scaffolds a compiler target. `codegen verify-target <lang>` checks it. Both accept `--lang` and `--out` (alias `--dir`). Set the output explicitly to keep scaffolding out of the compiler source directory.
-- `lock generate` reads workspace bindings and recommendations or takes explicit comma-separated `--contracts`. Supply a channel like `voice-profile@0.1` **or** a complete revision like `voice-profile@0.1.0`. Use only one version suffix.
-- `lock verify` compares resolved bytes with the stored contract and optional TCK digests. Executable files are outside this check. Both lock commands take `--workspace` and `--file`. The default filename is `harness-spi.lock.json`.
+- `lock generate` reads workspace bindings and recommendations or takes explicit comma-separated `--contracts`. Supply a channel like `voice-profile@0.1` **or** a complete revision like `voice-profile@0.1.0`. Use only one version suffix. Pass `--include-providers` to also pin registered provider contract versions and local entrypoint SHA-256 digests.
+- `lock verify` compares resolved bytes with the stored contract, optional TCK, and pinned provider entrypoint digests. Both lock commands take `--workspace` and `--file`. The default filename is `harness-spi.lock.json`. Set `HARNESS_SPI_LOCKFILE_MODE=warn|strict` or pass `--lockfile-mode` on `explain` and `invoke` to enforce lockfiles at runtime.
 
 ## Author, install and publish
 

@@ -6,8 +6,8 @@ status: stable
 tags: [reference, mcp, studio, tools, schemas, resources, json-rpc]
 generated:
   by: "process:generate-reference"
-  at: "2026-12-12T12:00:00Z"
-stale_after: "2027-06-12T00:00:00Z"
+  at: "2026-12-13T08:30:00Z"
+stale_after: "2027-06-13T00:00:00Z"
 ---
 
 Use the Model Context Protocol (MCP) server when a host needs to discover contracts, call the local runtime or display [Studio](../workflows/studio.md). The tool directory below comes from the same `tools/list` response a host receives.
@@ -256,7 +256,7 @@ No arguments.
 
 **Model** · Write the workspace lockfile with contract and available suite digests.
 
-- **Optional** — `contracts` (string array), `workspace` (string)
+- **Optional** — `contracts` (string array), `include_providers` (boolean), `workspace` (string)
 
 ### spi_lock_verify
 
@@ -282,7 +282,7 @@ No arguments.
 
 **Model · Studio link** · Inspect selection and rejection reasons under `explain`.
 
-- **Optional** — `contract` (string), `contract_range` (string), `include_prerelease` (boolean), `cardinality` (`singleton` / `collection` / `pipeline`), `workspace` (string)
+- **Optional** — `contract` (string), `contract_range` (string), `include_prerelease` (boolean), `cardinality` (`singleton` / `collection` / `pipeline`), `lockfile_mode` (`off` / `warn` / `strict`), `lockfile_path` (string), `workspace` (string)
 
 ### spi_bind
 
@@ -296,7 +296,7 @@ No arguments.
 **Model · Studio link** · Run an operation. Inspect `invocation.ok`, `invocation.output` and `invocation.validation`. Use provider `inline-mock` with `mock_result` for a fixture.
 
 - **Required** — `contract` (string), `op` (string)
-- **Optional** — `provider` (string), `params` (object), `mock_result` (JSON value), `cardinality` (`singleton` / `collection` / `pipeline`), `contract_range` (string), `policy` (string), `fail_mode` (`fail-open` / `fail-closed`), `validate_output` (boolean), `workspace` (string)
+- **Optional** — `provider` (string), `params` (object), `mock_result` (JSON value), `cardinality` (`singleton` / `collection` / `pipeline`), `contract_range` (string), `policy` (string), `fail_mode` (`fail-open` / `fail-closed`), `validate_output` (boolean), `lockfile_mode` (`off` / `warn` / `strict`), `lockfile_path` (string), `workspace` (string)
 
 ### spi_compare_providers
 
@@ -310,7 +310,7 @@ No arguments.
 **Model · Studio link** · Run a suite against a registration or descriptor. Check `tck.ok` and the suite revision, since a missing pinned suite can fall back to a floating one.
 
 - **Required** — `contract` (string)
-- **Optional** — `provider` (string), `contract_version` (string), `descriptor_path` (string), `workspace` (string)
+- **Optional** — `provider` (string), `contract_version` (string), `descriptor_path` (string), `strict_negative` (boolean), `run_composition` (boolean), `workspace` (string)
 
 ### spi_doctor
 
