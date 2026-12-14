@@ -178,11 +178,12 @@ test('registry actions route requests to an isolated loopback fixture', async t 
   assert.ok(requests.some(path => path.includes('providerId=demo')));
 });
 
-test('one-shot subprocess errors distinguish timeout, launch, and bad arguments', async t => {
+test('in-process CLI errors distinguish unknown commands, help output, and valid config', async t => {
   const { cwd, env } = session(t);
-  env.HARNESS_SPI_MCP_WORKER = '0';
-  assert.match(String((await invokeCli(['help'], { cwd, env, timeoutMs: 1 })).error), /timed out/);
-  assert.match(String((await invokeCli(['help'], { cwd: join(cwd, 'absent'), env })).error), /Failed to execute/);
+  const helpRes = await invokeCli(['help'], { cwd, env });
+  assert.equal(helpRes.ok, true);
+  assert.match(String(helpRes.text), /harness-spi invoke/);
   assert.equal((await invokeCli(['unknown'], { cwd, env })).ok, false);
+  assert.match(String((await invokeCli(['unknown'], { cwd, env })).error), /Unknown command/);
   assert.equal((await invokeCli(['config'], { cwd, env })).ok, true);
 });

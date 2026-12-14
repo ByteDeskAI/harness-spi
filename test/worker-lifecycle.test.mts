@@ -40,86 +40,35 @@ function children(t: TestContext, configure?: (child: Child) => void): Child[] {
   return all;
 }
 
-test('MCP correlates noisy replies, evicts stalled workers and drains across file changes', async t => {
-  const ctx = sandbox(t);
-  const spawned = children(t);
-  ctx.env.PATH = undefined;
-  const first = invokeCli(['config'], ctx);
-  const a = spawned[0]!;
-  a.stdout.write('\nnoise\nnull\n{"id":"other"}\n');
-  const frame = String(a.stdin.read());
-  assert.match(frame, /"unsetEnv"/);
-  const id = frame.match(/"id":"(w_\d+)"/)?.[1];
-  assert.ok(id);
-  const stat = t.mock.method(fs, 'statSync', () => { throw new Error('temporarily absent'); });
-  const second = invokeCli(['catalog'], ctx);
-  assert.equal(a.signalCode, null);
-  a.send({ id, ok: true, exitCode: 0 });
-  assert.equal((await first).ok, true);
-  assert.equal(a.signalCode, 'SIGTERM');
-  spawned[1]!.respond({ error: 'failed', ok: false, exitCode: 1 });
-  assert.equal((await second).error, 'failed');
-  stat.mock.restore();
-  const hung = invokeCli(['config'], { ...ctx, timeoutMs: 5 });
-  assert.equal(spawned[1]?.signalCode, 'SIGTERM');
-  assert.match(String((await hung).error), /timed out/);
-  assert.equal(spawned[2]?.signalCode, 'SIGTERM');
-});
-
-test('MCP never replays an uncertain messaging request and recovers ordinary queries once', async t => {
-  const ctx = sandbox(t);
-  const spawned = children(t);
-  const message = invokeCli(['invoke', 'agent-messaging@1', 'send'], ctx);
-  const query = invokeCli(['config'], ctx);
-  spawned[0]!.emit('error', new Error('gone'));
-  assert.match(String((await message).error), /unknown outcome/);
-  assert.equal(spawned.length, 2);
-  spawned[1]!.stderr.write('child error');
-  spawned[1]!.emit('close', 4);
-  assert.equal((await query).error, 'child error');
-  const pending = invokeCli(['compare', 'agent-messaging@1', 'send'], ctx);
-  closeMcpCliWorker();
-  assert.match(String((await pending).error), /unknown outcome/);
-  for (const status of [0, 3]) {
-    const one = invokeCli(['help'], { ...ctx, env: { ...ctx.env, HARNESS_SPI_MCP_WORKER: '0' } });
-    const child = spawned.at(-1)!;
-    child.stdout.write('plain text');
-    child.emit('close', status);
-    assert.equal((await one).ok, status === 0);
-  }
-});
-
-test('MCP handles stdin failures and returns tool errors for bad inputs', async t => {
+test('MCP executes CLI actions in-process without spawning child processes and surfaces bad inputs as tool errors', async t => {
   const { env, cwd: defaultCwd } = sandbox(t);
   const spawned = children(t);
-  const request = invokeCli(['config'], { env });
-  const worker = spawned[0]!;
-  worker.respond({ ok: true });
-  await request;
-  t.mock.method(worker.stdin, 'write', () => { throw new Error('closed input'); });
-  const recovered = invokeCli(['help'], { env });
-  spawned[1]!.emit('close', 0);
-  assert.equal((await recovered).ok, true);
-  const idle = invokeCli(['config'], { env });
-  spawned[2]!.respond({ ok: true });
-  await idle;
-  spawned[2]!.stdin.emit('error', new Error('idle'));
-  const rpc = (name: string, args?: object) => handleRpc({ jsonrpc: "2.0", id: 1, method: 'tools/call',
+  const cfg = await invokeCli(['config'], { env, cwd: defaultCwd, timeoutMs: 5000 });
+  assert.equal(cfg.ok, true);
+  assert.equal(spawned.length, 0);
+
+  const help = await invokeCli(['help'], { env, cwd: defaultCwd });
+  assert.equal(help.ok, true);
+  assert.match(String(help.text), /harness-spi/);
+  assert.equal(spawned.length, 0);
+
+  const bad = await invokeCli(['nonexistent-command'], { env, cwd: defaultCwd });
+  assert.equal(bad.ok, false);
+  assert.match(String(bad.error), /Unknown command/);
+  assert.equal(spawned.length, 0);
+
+  const rpc = (name: string, args?: object) => handleRpc({ jsonrpc: '2.0', id: 1, method: 'tools/call',
     params: { name, arguments: args } }, { env, defaultCwd });
-  for (const name of ['spi_invoke', 'spi_compare_providers', 'spi_registry_build']) {
-    const pending = rpc(name, { contract: 123, op: 'read', provider: true, workspace: false, sign: true });
-    const child = spawned.at(-1)!;
-    assert.match(String(child.stdin.read()), name === 'spi_registry_build' ? /--sign/ : /123/);
-    child.stdin.emit('error', new Error('closed'));
-    spawned.at(-1)!.emit('close', 1);
-    const result = (await pending)?.result;
-    assert.equal(result?.isError, true);
+  for (const [name, args] of [
+    ['spi_invoke', { contract: 123, op: 'read', provider: true, workspace: false }],
+    ['spi_compare_providers', { contract: 123, op: 'read', workspace: false }],
+    ['spi_registry_build', { dir: defaultCwd, sign: true, sign_key: '/nonexistent/key.pem' }],
+  ] as const) {
+    const result = (await rpc(name, args))?.result;
+    assert.equal(result?.isError, true, name);
   }
-  const spawn = t.mock.method(processes, 'spawn', () => { throw new Error('fixture launch failure'); });
-  syncBuiltinESMExports();
-  const failure = await rpc('spi_invoke');
-  spawn.mock.restore();
-  assert.match(String(failure?.result?.structuredContent?.error), /fixture launch failure/);
+  assert.equal(spawned.length, 0);
+  closeMcpCliWorker();
 });
 
 const opts: ExecInvokeOptions = { descriptor, config: { command: 'fixture', pool: true }, env: { EMPTY: undefined },

@@ -43,17 +43,19 @@ async function callMcp<TResult = Record<string, unknown>>(
   return resp.result.structuredContent as TResult;
 }
 
-test('Static architecture invariant: lib/mcp.mts MUST strictly execute CLI and import zero runtime/catalog/validator internals', () => {
+test('Static architecture invariant: lib/mcp.mts MUST run in-process via lib/cli-core.mts (`MCP / CLI -> API`) with zero CLI subprocess spawning', () => {
   const src = fs.readFileSync(path.join(REPO_ROOT, 'lib', 'mcp.mts'), 'utf8');
-  assert.doesNotMatch(src, /from\s+['"]\.\/cli-core\.mts['"]/);
+  assert.match(src, /from\s+['"]\.\/cli-core\.mts['"]/);
+  assert.doesNotMatch(src, /node:child_process/);
+  assert.doesNotMatch(src, /\bspawn\s*\(/);
+  assert.doesNotMatch(src, /\bexecFile\s*\(/);
+  assert.doesNotMatch(src, /scripts', 'harness-spi\.mts/);
   assert.doesNotMatch(src, /from\s+['"]\.\/container\.mts['"]/);
   assert.doesNotMatch(src, /from\s+['"]\.\/catalog-client\.mts['"]/);
   assert.doesNotMatch(src, /from\s+['"]\.\/validators\.mts['"]/);
   assert.doesNotMatch(src, /from\s+['"]\.\/uri-resolver\.mts['"]/);
   assert.doesNotMatch(src, /from\s+['"]\.\/tck\.mts['"]/);
   assert.doesNotMatch(src, /from\s+['"]\.\/client\.mts['"]/);
-  assert.match(src, /scripts', 'harness-spi\.mts/);
-  assert.match(src, /spawn\(process\.execPath, \[CLI_ENTRY/);
 });
 
 test('Authoritative Contract URI retrieval: file://, local/*, direct remote URL, reverse-DNS domain server, and plaintext http rejection', async () => {

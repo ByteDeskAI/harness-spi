@@ -29,7 +29,7 @@ async function callMcp<TResult = Record<string, unknown>>(
   return resp.result.structuredContent as TResult;
 }
 
-test('MCP reuses one worker across six isolated calls and spawns a one-shot CLI when disabled', async (t) => {
+test('MCP executes six isolated calls in-process with zero CLI child processes spawned', async (t) => {
   const children = observeChildren(t);
   const tmpA = fs.mkdtempSync(path.join(os.tmpdir(), 'hspi-worker-a-'));
   const tmpB = fs.mkdtempSync(path.join(os.tmpdir(), 'hspi-worker-b-'));
@@ -61,7 +61,6 @@ test('MCP reuses one worker across six isolated calls and spawns a one-shot CLI 
       { env: envB },
     );
 
-    // Warm up the worker-stdio subprocess with an initial call
     const warmup = await callMcp<SemverCheckResult>(
       'spi_semver_check',
       { version: '1.2.0', range: '^1.0.0', channel: 'harness-discovery@1' },
@@ -69,20 +68,9 @@ test('MCP reuses one worker across six isolated calls and spawns a one-shot CLI 
     );
     assert.equal(warmup.ok, true);
     assert.equal(warmup.satisfies, true);
+    assert.equal(children.length, 0);
 
-    assert.equal(children.length, 1);
-    const worker = children[0];
-    assert.ok(worker);
-    assert.equal(worker.spawnargs[2], 'worker-stdio');
-
-    // Count NDJSON replies from the warmed process independently of the MCP results.
-    let replies = 0;
-    assert.ok(worker.stdout);
-    worker.stdout.on('data', (chunk: Buffer) => {
-      for (const byte of chunk) if (byte === 10) replies += 1;
-    });
-
-    // Alternating homes must use the same live worker without extra CLI launches.
+    // Alternating homes must execute in-process with strict env isolation and zero child processes.
     const started = performance.now();
     for (let i = 0; i < 3; i += 1) {
       const listA = await callMcp<{ readonly view: string; readonly providers: ProvidersListResult }>(
@@ -108,13 +96,10 @@ test('MCP reuses one worker across six isolated calls and spawns a one-shot CLI 
       );
     }
     const elapsedMs = performance.now() - started;
-    t.diagnostic(`Six warm MCP calls: ${elapsedMs.toFixed(1)}ms`);
-    assert.equal(children.length, 1);
-    assert.equal(replies, 6);
-    assert.equal(worker.exitCode, null);
-    assert.equal(worker.signalCode, null);
+    t.diagnostic(`Six in-process MCP calls: ${elapsedMs.toFixed(1)}ms`);
+    assert.equal(children.length, 0);
 
-    // Verify one-shot fallback when HARNESS_SPI_MCP_WORKER === '0'
+    // Even when HARNESS_SPI_MCP_WORKER === '0', execution stays in-process with zero child processes.
     const fallbackRes = await callMcp<SemverCheckResult>(
       'spi_semver_check',
       { version: '2.1.0', range: '^2.0.0', channel: 'policy-guard@2' },
@@ -123,8 +108,7 @@ test('MCP reuses one worker across six isolated calls and spawns a one-shot CLI 
     assert.equal(fallbackRes.ok, true);
     assert.equal(fallbackRes.satisfies, true);
     assert.equal(fallbackRes.channelMatch, true);
-    assert.equal(children.length, 2);
-    assert.equal(children[1]?.spawnargs[2], 'semver');
+    assert.equal(children.length, 0);
   } finally {
     closeMcpCliWorker();
     fs.rmSync(tmpA, { recursive: true, force: true });
