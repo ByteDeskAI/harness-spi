@@ -1,5 +1,6 @@
 import { lazy, Suspense, useMemo, type ReactElement } from 'react';
 import { docsHref, type DocsVirtualModule } from '@helms-ai/docs';
+import { readerGuides } from './readerGuides';
 import docsBundle from 'virtual:plugin-docs';
 import siteConfig from '../plugin.site.json';
 import { GuideSite } from './templates/GuideSite';
@@ -38,10 +39,12 @@ const pages: readonly SearchEntry[] = [
   { title: 'Release history', detail: 'Plugin versions and release notes', href: '/releases' },
 ];
 
+const publishedGuides = readerGuides(docsBundle);
+
 export function App({
   config = siteConfig,
   meta = __PLUGIN_META__,
-  docs = docsBundle,
+  docs = publishedGuides,
 }: AppProps = {}): ReactElement {
   const entries = useMemo(() => {
     const methods =

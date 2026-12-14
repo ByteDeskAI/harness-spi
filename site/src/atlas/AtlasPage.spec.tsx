@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { QuotedRequests } from '@helms-ai/ui';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { artifacts } from 'virtual:harness-spi/atlas';
@@ -11,7 +12,7 @@ import { pathFor } from './types';
 
 function visit(path: string): void {
   window.history.replaceState({}, '', path);
-  render(<AtlasPage />);
+  render(<QuotedRequests.Provider value={true}><AtlasPage /></QuotedRequests.Provider>);
 }
 
 afterEach(() => {
@@ -93,7 +94,7 @@ describe('Core catalog', () => {
     const links = new Set(searchEntries.map((e) => e.href));
     for (const href of links) {
       window.history.replaceState({}, '', href);
-      const html = renderToStaticMarkup(<AtlasPage />);
+      const html = renderToStaticMarkup(<QuotedRequests.Provider value={true}><AtlasPage /></QuotedRequests.Provider>);
       expect(html, href).not.toContain('Entry unavailable');
       expect(html, href).toContain('data-command-example="ask"');
       expect(html, href).not.toContain('data-lang="bash"');
@@ -139,15 +140,11 @@ describe('Core catalog', () => {
 
   it('pins one exact revision and switches code generation targets', () => {
     visit('/registry/harness-discovery@1');
-    expect(screen.getByText(/lock generate --contracts harness-discovery@1\.0\.0/)).toBeInTheDocument();
+    expect(screen.getByText(/lockfile for harness-discovery@1\.0\.0/)).toBeInTheDocument();
     expect(lockRef('@example/audit@0.3', '0.3.4')).toBe('@example/audit@0.3.4');
     fireEvent.click(screen.getByRole('button', { name: 'Python' }));
     expect(screen.getByText(/Generate Python bindings/)).toHaveTextContent('./generated/py');
-    const tabs = within(screen.getByRole('tablist', { name: 'Generate bindings in a new folder' }));
-    fireEvent.click(tabs.getByRole('tab', { name: 'CLI' }));
-    expect(screen.getByText(/codegen harness-discovery@1 --version 1\.0\.0 --lang py/)).toBeVisible();
-    fireEvent.click(tabs.getByRole('tab', { name: 'MCP' }));
-    expect(screen.getByText(/"name":"spi_codegen"/)).toHaveTextContent('"lang":"py","out":"./generated/py"');
+    expect(screen.getByText(/Generate Python bindings/)).toHaveTextContent("harness-discovery@1 at version 1.0.0"); expect(screen.queryByText(/--lang py/)).toBeNull();
   });
 
   it('resolves model references and links the corresponding test suite', () => {
@@ -158,24 +155,20 @@ describe('Core catalog', () => {
       'href',
       '/registry/tck/voice-profile@0.1',
     );
-    expect(screen.getByText(/without calling a provider/)).toHaveTextContent('voice-profile@0.1 version 0.1.0');
-    const tabs = within(screen.getByRole('tablist', { name: 'Validate request' }));
-    fireEvent.click(tabs.getByRole('tab', { name: 'CLI' }));
-    expect(screen.getByText(/validate envelope --kind request/)).toBeVisible();
-    fireEvent.click(tabs.getByRole('tab', { name: 'MCP' }));
-    expect(screen.getByText(/"name":"spi_validate_envelope"/)).toHaveTextContent('"op":"transform-text"');
+    expect(screen.getByText(/Do not call a provider/)).toHaveTextContent('voice-profile@0.1 version 0.1.0');
+    expect(screen.getByText(/Do not call a provider/)).toHaveTextContent("transform-text"); expect(screen.queryByRole("tab",{name:"CLI"})).toBeNull();
     fireEvent.click(screen.getByText('Invoke in a test environment'));
     expect(screen.getByText(/Rewrite “Prior to deployment/)).toBeVisible();
   });
 
   it.each([
-    ['/registry/base-objects/collection-extension', /base-objects get collection-extension --lang ts/],
-    ['/registry/tck/kernel-tck', /curl -fsSL .*kernel-tck\.json/],
-    ['/registry/patterns/singleton-di', /patterns get singleton-di/],
-    ['/registry/templates/consumer', /templates get consumer/],
-    ['/registry/schemas/bindings', /schemas get bindings/],
-    ['/registry/tck/agent-messaging@1', /verify agent-messaging@1/],
-  ] as const)('renders the correct artifact commands for %s', (href, expected) => {
+    ['/registry/base-objects/collection-extension', /Retrieve the ts implementation of Harness SPI base object collection-extension.*collection-host[.]mts/],
+    ['/registry/tck/kernel-tck', /Fetch the complete .*kernel-tck\.json/],
+    ['/registry/patterns/singleton-di', /Look up singleton-di/],
+    ['/registry/templates/consumer', /Look up consumer/],
+    ['/registry/schemas/bindings', /Look up bindings/],
+    ['/registry/tck/agent-messaging@1', /against agent-messaging@1/],
+  ] as const)('renders the correct artifact requests for %s', (href, expected) => {
     visit(href);
     expect(screen.getByText(expected)).toBeInTheDocument();
     expect(screen.queryByText(/contract get/)).not.toBeInTheDocument();

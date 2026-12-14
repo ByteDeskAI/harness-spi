@@ -26,7 +26,7 @@ export function Directory(): ReactElement {
           <div className="atlas-label">Core catalog</div>
           <h1>Harness SPI Registry</h1>
           <p>
-            Explore {contracts.length} standard contracts and {operationCount} operations. Inspect schemas,
+            Choose from {contracts.length} contracts and {operationCount} operations. Check the inputs,
             copy a request or find a conformance test.
           </p>
         </div>
@@ -67,7 +67,7 @@ export function Directory(): ReactElement {
             </span>
             {(filter.query || filter.kind) && <a href="/registry">Reset filters</a>}
           </div>
-          {results.length === 0 && <p>No matching artifacts. Try an operation name or reset the filters.</p>}
+          {results.length === 0 && <p>No matches yet. Try an operation name or clear the filters.</p>}
           {kinds.map((kind) => {
             const group = results.filter((item) => item.kind === kind);
             return group.length ? (

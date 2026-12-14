@@ -39,7 +39,7 @@ export function OperationGuide({ contract, operation: op }: OperationProps): Rea
       </div>
       <section className="atlas-stack">
         <h2>Example request</h2>
-        <CodeBlock language="json" label="Parameters" code={JSON.stringify(op.params, null, 2)} />
+        {op.id === "evaluate-command" ? <p>Example task · Check this Git repository for local changes.</p> : <CodeBlock language="json" label="Parameters" code={JSON.stringify(op.params, null, 2)} />}
         <p>
           Check the envelope against the schema from a{' '}
           <a href="/docs/getting-started/quickstart">source checkout</a>. Validation runs without invoking a
@@ -47,7 +47,7 @@ export function OperationGuide({ contract, operation: op }: OperationProps): Rea
         </p>
         <CommandExample
           label="Validate request"
-          harnessPrompt={`Validate a Harness SPI ${contract.spiVersion} request with ID ${request.id} for ${contract.id} version ${contract.version}, operation ${op.id}. Use these parameters without calling a provider.\n${JSON.stringify(op.params)}`}
+          harnessPrompt={`Validate a Harness SPI ${contract.spiVersion} request with ID ${request.id} for ${contract.id} version ${contract.version}, operation ${op.id}. Use the example parameters shown above. Do not call a provider.`}
           mcp={mcpExample('spi_validate_envelope', { kind: 'request', envelope: request })}
           command={
             "node scripts/harness-spi.mts validate envelope --kind request --json-input '" +
