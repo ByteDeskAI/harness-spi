@@ -15,6 +15,33 @@ export type SampleParams = { [K in keyof Core]: Guides[K]['inputs'][keyof Guides
 // Every operation must have an example matching its generated input type.
 // Keep sample requests independent of local registration and provider identities.
 export const guides: Guides = {
+  'marketplace-repository@0.1': {
+    summary: 'Resolve a Git tag or branch and read a file from the resulting commit.',
+    guide: 'Resolve an exact ref from an authorized repository. Pass the returned revision and an explicit byte limit when reading a file.',
+    inputs: {
+      'resolve-ref': { repository: 'fixture', kind: 'tag', ref: 'v1.0.0' },
+      'read-file': { repository: 'fixture', revision: 'git:sha1:9a0b6481c6de895c9902be05fb7379aabbb4077e', path: 'hello.txt', maxBytes: 1024 },
+    },
+    prompts: {
+      'resolve-ref': 'Resolve tag v1.0.0 in the fixture repository to an exact commit.',
+      'read-file': 'Read hello.txt from the resolved fixture commit, up to 1024 bytes.',
+    },
+  },
+  'marketplace-release@0.1': {
+    summary: 'Find an exact release and read an asset with size and integrity checks.',
+    guide: 'Discover the exact version from the configured source. Pass its release and asset identities to the read operation. Supply an expected digest from a trusted manifest when available.',
+    inputs: {
+      'find-release': { source: 'fixture', version: 'v1.0.0' },
+      'read-asset': {
+        source: 'fixture', version: 'v1.0.0', releaseId: 'release-1', assetId: 'asset-1', maxBytes: 1024,
+        expectedSha256: '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824',
+      },
+    },
+    prompts: {
+      'find-release': 'Find release v1.0.0 in the fixture source and list its assets.',
+      'read-asset': 'Read the fixture asset with the supplied SHA-256 and a 1024-byte limit.',
+    },
+  },
   'harness-discovery@1': {
     summary: 'Find installed coding harnesses and their configuration directories.',
     guide:
