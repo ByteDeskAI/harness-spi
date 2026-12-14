@@ -86,8 +86,8 @@ const developerLinks: readonly Guide[] = [
 const referenceLinks: readonly Guide[] = [
   {
     icon: 'terminal',
-    title: 'CLI commands',
-    detail: 'Arguments, flags, environment settings and examples for each command group.',
+    title: 'Requests you can make',
+    detail: 'Find a task and copy a request for your harness.',
     href: '/docs/reference/cli-and-mcp',
   },
   {
@@ -145,7 +145,7 @@ export function Reference(): ReactElement {
       <Index
         label="Lookup"
         title="Reference"
-        description="Find the exact command, operation or wire format for your integration."
+        description="Look up what you can ask your harness to do and what to expect back."
         links={referenceLinks}
       />
       <div className="link-list">
@@ -170,7 +170,7 @@ export function Develop({ config }: Pick<HomeProps, 'config'>): ReactElement {
       <Index
         label="Build and test"
         title="Developer guide"
-        description="Start with the local example. Then follow the path for the part of the integration you own."
+        description="Try the local example first. Then choose whether you want to use a provider or build one."
         links={developerLinks}
       />
       <section className="guide-band" id="quickstart">
@@ -192,7 +192,7 @@ export function Develop({ config }: Pick<HomeProps, 'config'>): ReactElement {
           label="Set up Harness SPI from source"
           harnessPrompt={[
             `Clone ${config.repository}.git and enter the ${config.name} directory.`,
-            'Use one Bash subshell for these steps and stop if anything fails.',
+            'Keep everything in one temporary session. Stop if any step fails.',
             ...config.quickstart.map((step) => step.harnessPrompt),
           ].join('\n')}
           command={[
@@ -214,7 +214,7 @@ export function Develop({ config }: Pick<HomeProps, 'config'>): ReactElement {
           <h2>Use the plugin in a host</h2>
           <p>
             For the examples on this site, start from source. The marketplace packages may differ from this
-            checkout. If the CLI reports a <a href="/docs/workflows/troubleshooting">missing module</a>,
+            checkout. If your harness reports a <a href="/docs/workflows/troubleshooting">missing module</a>,
             point your host at the full checkout.
           </p>
           <a href="/docs/workflows/studio">Studio setup and features →</a>
@@ -251,7 +251,7 @@ export function Releases({ config, meta }: HomeProps): ReactElement {
         <span className="kicker">
           {config.displayName} · {meta.tag}
         </span>
-        <h1>Release history</h1>
+        <h1>Release history</h1><p>See what changed in each version before you update.</p>
         <p>
           Build <code>{meta.commit}</code> · {meta.builtAt.slice(0, 10)} · {config.license}
         </p>

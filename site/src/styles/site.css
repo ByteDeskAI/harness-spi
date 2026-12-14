@@ -401,3 +401,9 @@ html {
   background: transparent;
   color: var(--text-100);
 }
+
+/* A matched instruction is represented by its adjacent copyable request. */
+.hd-prose td > code:has(+ .command-slot),
+.hd-prose td > a:has(+ .command-reference),
+.hd-prose td > a:has(+ .command-slot) { display: none; }
+[data-command-example="ask"] span { overflow-wrap: anywhere; }

@@ -47,7 +47,7 @@ export function Playground({ path }: PlaygroundProps): ReactElement {
       <header className="page-intro">
         <div className="kicker">Browser examples</div>
         <h1>Playground</h1>
-        <p>Explore how a call behaves without installing providers or changing your local configuration.</p>
+        <p>Try a request in your browser. Nothing gets installed, and your settings stay the same.</p>
       </header>
       <nav aria-label="Playground tools" className="lab-nav">
         {tools.map((item) => (
@@ -59,7 +59,7 @@ export function Playground({ path }: PlaygroundProps): ReactElement {
       {Tool ? <Tool /> : <p>Choose an example above.</p>}
       <p className="details-copy">
         Ready to generate code? Select a contract and language in the{' '}
-        <a href="/registry?kind=contracts">registry</a> and copy the prompt or versioned command.
+        <a href="/registry?kind=contracts">registry</a> and copy the request for your harness.
       </p>
     </div>
   );
