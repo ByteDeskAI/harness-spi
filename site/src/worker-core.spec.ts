@@ -605,7 +605,25 @@ function createMockEnv(): {
 }
 
 describe('Static guide routing', () => {
-  it.each(['/llms.txt', '/llms-full.txt', '/registry', '/docs.json'])('keeps %s independent of live records', async (path) => {
+  it.each(['a', 'b', 'c'])('passes range requests for film %s to static assets without querying the registry', async (key) => {
+    const { env } = createMockEnv();
+    const request = new Request('https://harness-spi.helms.ai/identity/console/' + key + '.mp4', {
+      headers: { Range: 'bytes=0-3' },
+    });
+    const partial = new Response(new Uint8Array([0, 0, 0, 32]), {
+      status: 206,
+      headers: { 'Content-Type': 'video/mp4', 'Content-Range': 'bytes 0-3/128' },
+    });
+    const assets = vi.spyOn(env.ASSETS, 'fetch').mockResolvedValueOnce(partial);
+    const db = vi.spyOn(env.DB, 'prepare');
+    const response = await worker.fetch(request, env);
+    expect(assets).toHaveBeenCalledWith(request);
+    expect(response).toBe(partial);
+    expect(response.headers.get('Content-Range')).toBe('bytes 0-3/128');
+    expect(db).not.toHaveBeenCalled();
+  });
+
+  it.each(['/llms.txt', '/llms-full.txt', '/registry', '/docs.json', '/identity/stories/motion.js', '/identity/stories/a.webp'])('keeps %s independent of live records', async (path) => {
     const { env } = createMockEnv();
     const assets = vi.spyOn(env.ASSETS, 'fetch');
     const db = vi.spyOn(env.DB, 'prepare');
@@ -1301,5 +1319,195 @@ describe('worker lifecycle: deprecate, yank, archive/delete, and provider attest
     expect(state.catalogItems[0]?.status).toBe('archived');
     expect(state.catalogFtsChunks.has(`contract:${contractId}`)).toBe(false);
     expect(deletedVectorIds).toEqual([`contract:${contractId}`, `tck:${contractId}`]);
+  });
+});
+
+type PublisherMethod = 'GET' | 'POST' | 'DELETE' | 'PUT';
+
+interface PublisherForm {
+  readonly path: string;
+  readonly method?: PublisherMethod;
+  readonly body?: string;
+  readonly identity?: string;
+}
+
+async function submitPublisherForm(env: WorkerEnv, form: PublisherForm): Promise<Response> {
+  const url = new URL('/api/v0.1/auth/' + form.path, 'https://registry.test');
+  const headers = new Headers({ 'content-type': 'application/json' });
+  if (form.identity) headers.set('authorization', 'Bearer ' + form.identity);
+  const request = new Request(url, {
+    method: form.method ?? 'POST', headers,
+    ...(form.body === undefined ? {} : { body: form.body }),
+  });
+  const response = await handleAuthRoute(request, env, url);
+  if (!response) throw new Error('Missing form handler for ' + form.path);
+  return response;
+}
+
+interface PublisherFixture {
+  readonly env: WorkerEnv;
+  readonly state: MockDbState;
+  readonly identity: string;
+}
+
+async function publisherFixture(): Promise<PublisherFixture> {
+  const { env, state } = createMockEnv();
+  const identity = 'publisher-fixture';
+  state.publishers.push({
+    id: 'p1', handle: 'studio', token_sha256: await sha256Hex(identity),
+    trust: '', allowed_prefixes_json: '["@studio/"]', created_at: new Date().toISOString(),
+  });
+  return { env, state, identity };
+}
+
+describe('Registry publisher forms', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it.each(['register', 'domain/challenge', 'domain/verify', 'tokens'])(
+    'returns a form error for incomplete JSON in %s', async (path) => {
+      const { env, identity } = await publisherFixture();
+      const response = await submitPublisherForm(env, { path, body: '{', identity });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ ok: false, error: 'Invalid JSON body' });
+    },
+  );
+
+  it.each(['domain/challenge', 'domain/verify', 'tokens'])(
+    'asks signed-out visitors to sign in for %s', async (path) => {
+      const { env } = createMockEnv();
+      const response = await submitPublisherForm(env, { path });
+      expect(response.status).toBe(401);
+    },
+  );
+
+  it('updates one publisher profile without losing its existing namespaces', async () => {
+    const { env, state } = createMockEnv();
+    const identity = env.REGISTRY_ADMIN_TOKEN!;
+    const registration = { path: 'register', identity };
+    expect((await submitPublisherForm(env, { ...registration, body: '{}' })).status).toBe(400);
+    const first = await submitPublisherForm(env, {
+      ...registration, body: JSON.stringify({ handle: 'Studio', allowedPrefixes: ['extras/'], trust: 'verified' }),
+    });
+    expect(first.status).toBe(201);
+    const next = await submitPublisherForm(env, { ...registration, body: JSON.stringify({ handle: '@studio' }) });
+    expect(await next.json()).toMatchObject({ handle: 'studio', trust: 'verified', allowedPrefixes: ['@studio/', 'extras/'] });
+    expect(state.publishers).toHaveLength(1);
+    expect(state.changelogEvents).toHaveLength(1);
+  });
+
+  it.each([
+    [{ handle: 'invalid name' }, 400],
+    [{ handle: 'studio' }, 401],
+    [{ githubToken: 'form-fixture' }, 400],
+  ] as const)('validates registration input %j before contacting the directory', async (form, status) => {
+    const { env } = createMockEnv();
+    const remote = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('No directory configured'));
+    const result = await submitPublisherForm(env, { path: 'register', body: JSON.stringify(form) });
+    expect(result.status).toBe(status);
+    expect(remote).not.toHaveBeenCalled();
+  });
+
+  it.each([503, 200])('handles an unavailable or incomplete profile response (%i)', async (status) => {
+    const { env, state } = createMockEnv();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({}, { status }));
+    const response = await submitPublisherForm(env, {
+      path: 'register', body: JSON.stringify({ handle: 'studio', githubToken: 'form-fixture' }),
+    });
+    expect(response.status).toBe(401);
+    expect(state.publishers).toHaveLength(0);
+  });
+
+  it('shows a blank state for an administrator without a selected publisher', async () => {
+    const { env } = createMockEnv();
+    const identity = env.REGISTRY_ADMIN_TOKEN!;
+    const response = await submitPublisherForm(env, { path: 'tokens', identity, method: 'GET' });
+    expect(await response.json()).toEqual({ ok: true, tokens: [] });
+    for (const path of ['tokens', 'domain/challenge', 'domain/verify']) {
+      expect((await submitPublisherForm(env, { path, identity })).status).toBe(403);
+    }
+  });
+
+  it('uses defaults for the create form and keeps an expired item visible but inactive', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const { env, identity, state } = await publisherFixture();
+    const created = await submitPublisherForm(env, {
+      path: 'tokens', identity, body: JSON.stringify({ expiresInDays: 1, scopes: [''] }),
+    });
+    expect(await created.json()).toMatchObject({ label: 'scoped', scopes: ['publish'] });
+    vi.setSystemTime(Date.now() + 2 * 86_400_000);
+    const list = await submitPublisherForm(env, {
+      path: 'tokens?publisherId=p1', identity: env.REGISTRY_ADMIN_TOKEN!, method: 'GET',
+    });
+    expect(await list.json()).toMatchObject({ tokens: [{ label: 'scoped', active: false }] });
+    expect(state.publisherTokens).toHaveLength(1);
+  });
+
+  it('supports both list and detail actions and keeps the original retirement date', async () => {
+    const { env, identity, state } = await publisherFixture();
+    await submitPublisherForm(env, { path: 'tokens', identity, body: '{}' });
+    const row = state.publisherTokens[0]!;
+    const deletion = { method: 'DELETE', identity, path: 'tokens' } as const;
+    for (const field of ['id', 'tokenId']) {
+      const response = await submitPublisherForm(env, { ...deletion, body: JSON.stringify({ [field]: row.id }) });
+      expect(await response.json()).toMatchObject({ ok: true, revoked: true, tokenId: row.id });
+    }
+    const original = row.revoked_at;
+    expect(original).toBeTruthy();
+    const again = await submitPublisherForm(env, { ...deletion, path: 'tokens?id=' + row.id });
+    expect(again.status).toBe(200);
+    expect(row.revoked_at).toBe(original);
+    expect((await submitPublisherForm(env, deletion)).status).toBe(400);
+    expect((await submitPublisherForm(env, { ...deletion, body: '{}' })).status).toBe(400);
+    expect((await submitPublisherForm(env, { ...deletion, path: 'tokens/removed' })).status).toBe(404);
+    expect((await submitPublisherForm(env, { path: 'tokens', identity, method: 'PUT' })).status).toBe(405);
+  });
+
+  it('reports incomplete domain forms and missing or expired confirmations', async () => {
+    const { env, identity, state } = await publisherFixture();
+    const challenge = { path: 'domain/challenge', identity };
+    const verify = { path: 'domain/verify', identity };
+    const domain = 'studio.example';
+    for (const data of [{}, { domain, method: 'email' }]) {
+      expect((await submitPublisherForm(env, { ...challenge, body: JSON.stringify(data) })).status).toBe(400);
+    }
+    expect((await submitPublisherForm(env, { ...verify, body: '{}' })).status).toBe(400);
+    const body = JSON.stringify({ domain });
+    expect((await submitPublisherForm(env, { ...verify, body })).status).toBe(404);
+    const created = await submitPublisherForm(env, { ...challenge, body });
+    expect(await created.json()).toMatchObject({ ok: true, domain });
+    const record = state.publisherChallenges[0]!;
+    expect(record.challenge_type).toBe('well-known');
+    record.expires_at = new Date(0).toISOString();
+    expect((await submitPublisherForm(env, { ...verify, body })).status).toBe(410);
+    expect(record.status).toBe('expired');
+  });
+
+  it.each(['well-known', 'dns-txt'])('keeps the %s confirmation pending until the directory responds', async (method) => {
+    const { env, identity, state } = await publisherFixture();
+    const domain = 'studio.example';
+    await submitPublisherForm(env, { path: 'domain/challenge', identity, body: JSON.stringify({ domain, challengeType: method }) });
+    const record = state.publisherChallenges[0]!;
+    const verify = { path: 'domain/verify', identity, body: JSON.stringify({ challengeId: record.id }) };
+    const fetchMock = vi.spyOn(globalThis, 'fetch');
+    fetchMock.mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce(new Response(null, { status: 503 }));
+    for (let attempt = 0; attempt < 2; ++attempt) {
+      expect((await submitPublisherForm(env, verify)).status).toBe(422);
+      expect(record.status).toBe('pending');
+    }
+    if (method === 'dns-txt') {
+      for (const data of [{}, { Answer: [{ type: 16 }, { data: 'unrelated' }] }]) {
+        fetchMock.mockResolvedValueOnce(Response.json(data));
+        expect((await submitPublisherForm(env, verify)).status).toBe(422);
+      }
+      fetchMock.mockResolvedValueOnce(Response.json({ Answer: [{ data: record.challenge_token }] }));
+    } else {
+      fetchMock.mockResolvedValueOnce(new Response(record.challenge_token));
+    }
+    expect((await submitPublisherForm(env, verify)).status).toBe(200);
+    const repeated = await submitPublisherForm(env, verify);
+    expect(await repeated.json()).toMatchObject({ alreadyVerified: true, domain });
   });
 });
