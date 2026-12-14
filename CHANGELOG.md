@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.0 (2026-12-14)
+
+- Adds a first-class Tier-B Swift 6 codegen target (`--lang swift`) emitting SwiftPM 6.0 packages with `Codable` + `Sendable` models, runtime validators, typed client/provider bases, mocks, XCTest suites, and a zero-dependency Foundation-only `SpiKernel.swift` verified against `kernel-tck.json` and cross-language `SpiTckRunner`.
+
 ## 0.15.1 (2026-12-14)
 
 - Install commands use the `helms-ai` marketplace name. The marketplace catalog was renamed from `ryanhelms`.

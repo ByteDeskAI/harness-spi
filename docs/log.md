@@ -2,6 +2,8 @@
 
 ## 2026-12-14
 
+- Version 0.16.0 adds a Tier-B Swift 6 codegen target (`--lang swift`, `lib/codegen-core/targets/swift.mts`) emitting SwiftPM 6.0 packages with `Codable` + `Sendable` models, validators, typed client/provider bases, mocks, XCTest suites, and a zero-dependency `SpiKernel.swift` with injectable `SpiTransport` verified against `kernel-tck.json` and `verifyLanguageTarget`.
+
 - Version 0.15.1 uses the `helms-ai` marketplace name in install commands. The catalog was renamed from `ryanhelms`.
 
 - Dogfooded `OperationSpec v1` (`operations.spec.json` declaring all 60 `spi_*` / `spi_app_*` tools, added to `vendor.json`), extended `validateOperationSpec` (`lib/codegen-core/mcp-server.mts`) to validate canonical `1.0.0` specs alongside `1.0`, added the `HARNESS_SPI_READ_ONLY=true` read-only guard in `lib/mcp.mts` (stripping write tools from `tools/list` and blocking write `tools/call`), and added the 5-layer conformance test suite (`test/mcp-kit-conformance.test.mts`).

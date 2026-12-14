@@ -96,7 +96,7 @@ test('validateOutputSchema validates nested $ref, closed-enum, open-enum, maps, 
 
 test('codegen-core + TypeScriptTarget emits strict .mts SDK + mock + node:test TCK that typechecks and passes', () => {
   const engine = createCodegenEngine();
-  assert.deepEqual(engine.listTargets(), ['ts', 'py', 'go', 'bridge']);
+  assert.deepEqual(engine.listTargets(), ['ts', 'py', 'go', 'swift', 'bridge']);
   assert.equal(new TypeScriptTarget().id, 'ts');
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hspi-codegen-'));

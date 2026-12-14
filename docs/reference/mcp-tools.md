@@ -176,7 +176,7 @@ No arguments.
 **Model** · Write generated SDK and test files to a dedicated directory. Defaults to TypeScript. Use `py` for Python or `spi: false` to omit SPI integration files.
 
 - **Required** — `contract` (string), `out` (string)
-- **Optional** — `lang` (`ts` / `py` / `go` / `bridge`), `version` (string), `range` (string), `package_name` (string), `provider_id` (string), `plugin_name` (string), `transport` (`exec` / `static` / `state` / `ipc` / `hybrid`), `spi` (boolean)
+- **Optional** — `lang` (`ts` / `py` / `go` / `swift` / `bridge`), `version` (string), `range` (string), `package_name` (string), `provider_id` (string), `plugin_name` (string), `transport` (`exec` / `static` / `state` / `ipc` / `hybrid`), `spi` (boolean)
 
 ### spi_contract_init
 

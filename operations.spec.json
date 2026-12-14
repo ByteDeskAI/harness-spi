@@ -3,7 +3,7 @@
   "service": {
     "name": "harness-spi",
     "toolPrefix": "spi_",
-    "version": "0.15.1",
+    "version": "0.16.0",
     "description": "Open Service Provider Interface (SPI) & HTTP-discoverable strict TypeScript IoC/DI framework, SDK, TCK, and MCP Apps Studio for AI coding harness plugins."
   },
   "operations": [
@@ -743,7 +743,7 @@
       "mcp": {
         "name": "spi_codegen",
         "title": "Generate Polyglot Contract SDK & TCK",
-        "description": "Resolve any contract + TCK from its authoritative URI and generate strict zero-dep SDKs, validators, consumer ports, provider bases, mocks, and native TCK suites (TypeScript, Python 3.11+, Go 1.22+, or Tier-A CLI Bridge)."
+        "description": "Resolve any contract + TCK from its authoritative URI and generate strict zero-dep SDKs, validators, consumer ports, provider bases, mocks, and native TCK suites (TypeScript, Python 3.11+, Go 1.22+, Swift 6, or Tier-A CLI Bridge)."
       },
       "policy": {
         "access": "write",
@@ -767,6 +767,7 @@
               "ts",
               "py",
               "go",
+              "swift",
               "bridge"
             ],
             "description": "Target language (default \"ts\")."

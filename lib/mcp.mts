@@ -502,14 +502,14 @@ function buildTools(defaultCwd: string, env: NodeJS.ProcessEnv): McpToolDef[] {
       name: 'spi_codegen',
       title: 'Generate Polyglot Contract SDK & TCK',
       description:
-        'Resolve any contract + TCK from its authoritative URI and generate strict zero-dep SDKs, validators, consumer ports, provider bases, mocks, and native TCK suites (TypeScript, Python 3.11+, Go 1.22+, or Tier-A CLI Bridge).',
+        'Resolve any contract + TCK from its authoritative URI and generate strict zero-dep SDKs, validators, consumer ports, provider bases, mocks, and native TCK suites (TypeScript, Python 3.11+, Go 1.22+, Swift 6, or Tier-A CLI Bridge).',
       inputSchema: {
         type: 'object',
         additionalProperties: false,
         required: ['contract', 'out'],
         properties: {
           contract: { type: 'string', description: 'Contract ID, versioned ref, local path, or URI.' },
-          lang: { type: 'string', enum: ['ts', 'py', 'go', 'bridge'], description: 'Target language (default "ts").' },
+          lang: { type: 'string', enum: ['ts', 'py', 'go', 'swift', 'bridge'], description: 'Target language (default "ts").' },
           out: { type: 'string', description: 'Output directory path for generated SDK + TCK artifacts.' },
           version: { type: 'string', description: 'Optional exact SemVer revision.' },
           range: { type: 'string', description: 'Optional SemVer range.' },
