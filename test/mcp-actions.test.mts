@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { buildCatalog } from '../catalog/build-catalog.mts';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -12,7 +13,7 @@ interface Session {
   readonly call: (name: string, args?: object, expected?: boolean) => Promise<McpRpcResultPayload>;
 }
 function session(t: TestContext): Session {
-  const { cwd, env, write } = sandbox(t);
+  const { cwd, env, write } = sandbox(t, buildCatalog);
   t.after(closeMcpCliWorker);
   write('contract.json', spec);
   write('tck.json', suite);

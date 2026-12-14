@@ -1,6 +1,6 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import type { TestContext } from 'node:test';
 import { writeJsonAtomic } from '../lib/paths.mts';
 import type { ContractSpecification } from '../lib/types.mts';
@@ -24,9 +24,13 @@ interface Sandbox {
   readonly cwd: string;
   readonly write: (name: string, content: object) => string;
 }
-export function sandbox(t: TestContext): Sandbox {
+type CatalogBuilder = (outputDirectory: string) => void;
+
+export function sandbox(t: TestContext, buildCatalog?: CatalogBuilder): Sandbox {
   const cwd = mkdtempSync(join(tmpdir(), 'spi-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
-  const env = { HOME: cwd, HARNESS_SPI_HOME: join(cwd, 'home'), HARNESS_SPI_CATALOG_DIR: resolve('dist/catalog') };
+  const catalog = join(cwd, 'catalog');
+  buildCatalog?.(catalog);
+  const env = { HOME: cwd, HARNESS_SPI_HOME: join(cwd, 'home'), HARNESS_SPI_CATALOG_DIR: catalog };
   return { env, cwd, write: (name, content) => writeJsonAtomic(join(cwd, name), content) };
 }
