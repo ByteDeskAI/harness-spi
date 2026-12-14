@@ -4,6 +4,8 @@ Harness SPI is an open Service Provider Interface for AI coding tools. Consumers
 
 Start with the [Harness SPI documentation](https://harness-spi.helms.ai/docs) or read the [overview](https://harness-spi.helms.ai/docs/getting-started/overview).
 
+In Claude Code, add the marketplace with `/plugin marketplace add Helms-AI/marketplace`, then run `/plugin install harness-spi@ryanhelms`.
+
 ## Run a first example
 
 Use a full checkout with Git, Bash, npm and Node.js 22.18 or later. The [quickstart](https://harness-spi.helms.ai/docs/getting-started/quickstart) builds the catalog, registers four bundled text providers in a temporary home and compares two implementations of `transform-text`. The [Studio guide](https://harness-spi.helms.ai/docs/workflows/studio) explains how to connect a host over MCP.

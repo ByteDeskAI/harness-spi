@@ -25,7 +25,7 @@ export interface BuildStudioResult {
 export async function buildStudio(opts: BuildStudioOptions = {}): Promise<BuildStudioResult> {
   const css = fs.readFileSync(path.join(ROOT, 'studio', 'styles.css'), 'utf8');
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { readonly version?: string };
-  const studioVersion = typeof pkg.version === 'string' && pkg.version.trim() ? pkg.version.trim() : '0.14.2';
+  const studioVersion = typeof pkg.version === 'string' && pkg.version.trim() ? pkg.version.trim() : '0.14.3';
   const bundled = await esbuild.build({
     entryPoints: [path.join(ROOT, 'studio', 'main.ts')],
     bundle: true,

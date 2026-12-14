@@ -6,8 +6,8 @@ status: stable
 tags: [website, deployment, template, okf, testing]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-13T22:30:00Z"
-stale_after: "2027-06-13T22:30:00Z"
+  at: "2026-12-14T07:14:00Z"
+stale_after: "2027-06-14T00:00:00Z"
 ---
 
 ## Build locally
@@ -96,6 +96,8 @@ The local `deploy-site.yml` tests the Worker, builds the site and checks the doc
 For a public organization site, grant access to the two Actions secrets through GitHub’s selected repository list. The local setup check reads secret names, reports missing credentials and flags repository secrets that override organization credentials. It never writes credentials or dispatches workflows. Confirm the deployed version and commit over HTTPS after every release.
 
 The registry’s D1, R2, Vectorize and AI bindings, migrations and scheduled synchronization are specific to this site. See [catalog operations](../workflows/operations.md) before changing any of them.
+
+Keep the cron schedule before the asset path patterns in `site/wrangler.jsonc`. Older Forge validators can read the wildcard and part of the schedule as a single block comment, hiding the custom domain from their deployment check.
 
 Use the repository-local configurator for an existing custom Worker. Confirm that the diff retains the Worker entry point, bindings, seed target and workflow steps. Replacing the whole directory from a static template could lose those extensions.
 

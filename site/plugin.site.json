@@ -1,7 +1,7 @@
 {
   "name": "harness-spi",
   "displayName": "Harness SPI",
-  "version": "0.14.2",
+  "version": "0.14.3",
   "headline": "Switch providers. Keep your code.",
   "summary": "Tell your AI coding tools what you need once. Harness SPI helps you find, test and switch between local providers without rewriting your app.",
   "marketplace": "Helms-AI/marketplace",
@@ -41,7 +41,7 @@
     {
       "kind": "skill",
       "name": "harness-spi-author",
-      "summary": "Build a provider or consumer and verify conformance. Pin related singleton calls to one provider. Messaging 1.3.0 adds optional room mentions, named responders and personal inbox filters. The SDK combines concurrent inbox notifications and resumes from a saved cursor. A private host listener delivers full messages to a linked operator session."
+      "summary": "Build a provider or consumer and verify conformance. The Swift 6 bridge echoes request IDs and handles large CLI responses. Pin related singleton calls to one provider. Messaging 1.3.0 adds optional room mentions, named responders and personal inbox filters. The SDK combines concurrent inbox notifications and resumes from a saved cursor. A private host listener delivers full messages to a linked operator session."
     },
     {
       "kind": "skill",
@@ -77,6 +77,11 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.14.3",
+      "date": "2026-12-14",
+      "summary": "The Swift 6 bridge preserves request IDs, drains large CLI responses and reports process and decoding failures."
+    },
     {
       "version": "0.14.2",
       "date": "2026-12-13",

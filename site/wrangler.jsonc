@@ -5,6 +5,10 @@
   "main": "./worker/index.ts",
   "compatibility_date": "2026-12-11",
   "compatibility_flags": ["nodejs_compat"],
+  // Keep the cron before path globs so older JSONC readers preserve both.
+  "triggers": {
+    "crons": ["0 */6 * * *"]
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
@@ -40,9 +44,6 @@
   ],
   "ai": {
     "binding": "AI"
-  },
-  "triggers": {
-    "crons": ["0 */6 * * *"]
   },
   "vars": {
     "CONTRIBUTION_REPOSITORY": "Helms-AI/harness-spi-community",
