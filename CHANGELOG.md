@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.0 (2026-12-14)
+
+- Adds experimental `marketplace-repository@0.1` and `marketplace-release@0.1` read contracts. Local Git and filesystem fixtures exercise their conformance suites independently.
+
 ## 0.14.4 (2026-12-14)
 
 - The full test suite now checks line, statement, function and branch coverage across the core, CLI, catalog, server, Studio and reference providers. CI rejects any measure at or below 95%.

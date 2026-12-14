@@ -2,6 +2,8 @@
 
 ## 2026-12-14
 
+- Version 0.15.0 adds independent marketplace contracts for commit-pinned Git access and exact-version release discovery with bounded asset reads.
+
 - Version 0.14.4 adds [coverage checks](reference/site-maintenance.md#repository-lifecycle-checks) for the root test suite. CI now checks lines, statements, functions and branches separately, including unexecuted production files.
 - Version 0.14.3 updates the [Swift 6 bridge](workflows/codegen.md#swift-6) to echo request IDs, route pings by operation, drain large CLI responses and report process and decoding failures.
 - Verified the [marketplace installation](reference/site-maintenance.md#check-the-marketplace-boundary) metadata and reordered the Worker settings so Forge can read the existing routes and schedule.
