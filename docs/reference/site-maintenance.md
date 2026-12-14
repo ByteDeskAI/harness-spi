@@ -117,7 +117,7 @@ The static pages show the core catalog for the site build. The [HTTP service](ht
 
 The GitHub repository is [Helms-AI/marketplace](https://github.com/Helms-AI/marketplace). The registered catalog name remains `ryanhelms`. Keep these values aligned in the deployment config, site metadata and installer prompts.
 
-In Claude Code, add the repository with `claude plugin marketplace add Helms-AI/marketplace` and install with `claude plugin install harness-spi@ryanhelms`. In Codex, run `codex plugin marketplace add https://github.com/Helms-AI/marketplace` and enable `harness-spi@ryanhelms` in `/plugins`.
+In Claude Code, add the repository with `claude plugin marketplace add Helms-AI/marketplace` and install with `claude plugin install harness-spi@helms-ai`. In Codex, run `codex plugin marketplace add https://github.com/Helms-AI/marketplace` and enable `harness-spi@helms-ai` in `/plugins`.
 
 The shared vendoring workflow uses `vendor.json` to copy files on plugin version changes. Website code and reference generators belong in `site/`, outside that list. A successful website deployment does not validate the published plugin.
 

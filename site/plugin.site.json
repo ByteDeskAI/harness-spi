@@ -1,11 +1,11 @@
 {
   "name": "harness-spi",
   "displayName": "Harness SPI",
-  "version": "0.15.0",
+  "version": "0.15.1",
   "headline": "Switch providers. Keep your code.",
   "summary": "Tell your AI coding tools what you need once. Harness SPI helps you find, test and switch between local providers without rewriting your app.",
   "marketplace": "Helms-AI/marketplace",
-  "marketplaceAlias": "ryanhelms",
+  "marketplaceAlias": "helms-ai",
   "repository": "https://github.com/Helms-AI/harness-spi",
   "license": "MIT",
   "customDomain": "harness-spi.helms.ai",
@@ -13,16 +13,16 @@
     {
       "id": "claude",
       "label": "Claude Code",
-      "harnessPrompt": "Add Helms-AI/marketplace to Claude Code and install the Harness SPI plugin registered as harness-spi@ryanhelms.",
-      "command": "claude plugin marketplace add Helms-AI/marketplace && claude plugin install harness-spi@ryanhelms",
+      "harnessPrompt": "Add Helms-AI/marketplace to Claude Code and install the Harness SPI plugin registered as harness-spi@helms-ai.",
+      "command": "claude plugin marketplace add Helms-AI/marketplace && claude plugin install harness-spi@helms-ai",
       "note": "If you’ve already added the marketplace, just ask Claude Code to install Harness SPI. Restart Claude Code afterward."
     },
     {
       "id": "codex",
       "label": "OpenAI Codex",
-      "harnessPrompt": "Add Helms-AI/marketplace from GitHub to Codex and enable harness-spi@ryanhelms in the plugins menu.",
+      "harnessPrompt": "Add Helms-AI/marketplace from GitHub to Codex and enable harness-spi@helms-ai in the plugins menu.",
       "command": "codex plugin marketplace add https://github.com/Helms-AI/marketplace",
-      "note": "Enable Harness SPI (harness-spi@ryanhelms) in the Codex plugins menu."
+      "note": "Enable Harness SPI (harness-spi@helms-ai) in the Codex plugins menu."
     },
     {
       "id": "antigravity",
@@ -77,6 +77,11 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.15.1",
+      "date": "2026-12-14",
+      "summary": "Install commands use the helms-ai marketplace name."
+    },
     {
       "version": "0.15.0",
       "date": "2026-12-14",

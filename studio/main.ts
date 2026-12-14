@@ -30,7 +30,7 @@ import type {
 } from './types.ts';
 
 declare const __STUDIO_VERSION__: string;
-const STUDIO_VERSION: string = typeof __STUDIO_VERSION__ === 'string' ? __STUDIO_VERSION__ : '0.15.0';
+const STUDIO_VERSION: string = typeof __STUDIO_VERSION__ === 'string' ? __STUDIO_VERSION__ : '0.15.1';
 
 const app = new App({ name: 'Harness SPI Studio', version: STUDIO_VERSION }, {});
 
