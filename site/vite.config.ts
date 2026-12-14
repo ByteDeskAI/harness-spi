@@ -37,7 +37,7 @@ export default defineConfig({
     guidePlugin(import.meta.dirname, versionMeta),
     pluginDocs({
       siteDir: import.meta.dirname,
-      inlineConcepts: false,
+      inlineConcepts: true,
       pluginName: versionMeta.name,
       version: versionMeta.tag,
     }),

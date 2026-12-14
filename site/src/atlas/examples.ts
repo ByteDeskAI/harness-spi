@@ -42,7 +42,7 @@ export const guides: Guides = {
       'evaluate-file-write': { path: 'docs/index.md' },
     },
     prompts: {
-      'evaluate-command': 'Check whether policy allows git status here without running it.',
+      'evaluate-command': 'Check whether policy lets me inspect the status of this Git repository. Don’t run the check itself.',
       'evaluate-network': 'Check whether policy permits a GET request to https://example.com without sending it.',
       'evaluate-file-write': 'Check whether policy permits editing docs/index.md without modifying the file.',
     },

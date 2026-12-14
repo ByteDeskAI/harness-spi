@@ -49,19 +49,19 @@ export function Home({ config, meta }: HomeProps): ReactElement {
           <GuideLink
             icon="layers"
             title="How it works"
-            detail="Follow a request from consumer to provider and learn how a contract connects them."
+            detail="See how Harness SPI picks a provider when your app asks for help."
             href="/docs/getting-started/overview"
           />
           <GuideLink
             icon="code"
             title="Developer guide"
-            detail="Build a consumer, implement a provider or generate a typed SDK in your language."
+            detail="Connect your app, build a provider or generate an SDK for your project."
             href="/develop"
           />
           <GuideLink
             icon="box"
             title="Contract registry"
-            detail="Browse the standard contracts, operation schemas and conformance checks."
+            detail="Find a capability and see what you can ask it to do."
             href="/registry"
           />
         </div>

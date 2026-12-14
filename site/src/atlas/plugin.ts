@@ -94,7 +94,7 @@ function projectBase(obj: BaseObjectArtifact): BaseObject {
     pattern,
     summary:
       obj.id === 'spi-kernel-polyglot'
-        ? 'Standard library implementations for Python and Go, with a shell bridge to the CLI.'
+        ? 'Use the standard library in Python or Go, or connect through the local runtime.'
         : obj.summary ?? obj.name,
     files: Object.entries(obj.implementations ?? {}).map(([language, file]) => ({
       language,

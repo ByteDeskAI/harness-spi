@@ -79,7 +79,7 @@ export function Verify({ id, version }: VerifyProps): ReactElement {
         Set <code>PROVIDER_ID</code> in your shell or replace it in the MCP request with a registered
         test provider. These checks execute real operations and
         may have side effects. Use an isolated test environment. Check the returned contract and TCK versions,
-        since the CLI can fall back to the channel suite.
+        since Harness SPI can fall back to the channel suite.
       </p>
       <CommandExample
         label="Run conformance checks"

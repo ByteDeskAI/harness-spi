@@ -1,3 +1,4 @@
+import { QuotedRequests } from '@helms-ai/ui';
 import config from '../plugin.site.json';
 import deploy from '../deploy.config.json';
 import { fireEvent, render, screen, within } from '@testing-library/react';
@@ -39,14 +40,14 @@ describe('Plugin site template', () => {
   });
 
   it('displays the live plugin version across header, build facts, and status bar', () => {
-    render(<App meta={TEST_META} />);
+    render(<QuotedRequests.Provider value={true}><App meta={TEST_META} /></QuotedRequests.Provider>);
     const versionMatches = screen.getAllByText('v1.4.2');
     expect(versionMatches.length).toBeGreaterThanOrEqual(3);
     expect(screen.getAllByText('abc1234').length).toBeGreaterThanOrEqual(1);
   });
 
   it('exposes the Documentation link in the header and renders the OKF /docs browser', () => {
-    render(<App meta={TEST_META} />);
+    render(<QuotedRequests.Provider value={true}><App meta={TEST_META} /></QuotedRequests.Provider>);
     const docsLinks = screen.getAllByRole('link', { name: 'Documentation' });
     expect(docsLinks.length).toBeGreaterThanOrEqual(1);
     fireEvent.click(docsLinks[0]!);
@@ -55,7 +56,7 @@ describe('Plugin site template', () => {
   });
 
   it('links to the core registry without fetching published provider directories', async () => {
-    render(<App meta={TEST_META} />);
+    render(<QuotedRequests.Provider value={true}><App meta={TEST_META} /></QuotedRequests.Provider>);
     const nav = screen.getByRole('navigation', { name: 'Primary' });
     const registry = within(nav).getByRole('link', { name: 'Registry' });
     expect(registry).toHaveAttribute('href', '/registry');
@@ -70,19 +71,19 @@ describe('Plugin site template', () => {
   it('still supports a standard plugin.site.json without guide extensions', () => {
     const { guide, ...standard } = config;
     expect(guide.navigation).toHaveLength(4);
-    render(<App config={standard} meta={TEST_META} />);
+    render(<QuotedRequests.Provider value={true}><App config={standard} meta={TEST_META} /></QuotedRequests.Provider>);
     expect(screen.getByRole('heading', { name: config.headline })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Read documentation' })).toHaveAttribute('href', '/docs');
     expect(screen.queryByRole('link', { name: 'Registry' })).toBeNull();
     const codexTab = screen.getByRole('tab', { name: 'OpenAI Codex' });
     fireEvent.click(codexTab);
     expect(codexTab).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText(/codex plugin marketplace add/i)).toBeInTheDocument();
+    expect(screen.getByText(/enable harness-spi@ryanhelms in the plugins menu/i)).toBeVisible(); expect(screen.queryByText(/codex plugin marketplace add/i)).toBeNull();
   });
 
   it('toggles between dark and light themes on documentElement', () => {
     document.documentElement.dataset.theme = 'dark';
-    render(<App meta={TEST_META} />);
+    render(<QuotedRequests.Provider value={true}><App meta={TEST_META} /></QuotedRequests.Provider>);
     const toggle = screen.getByRole('button', { name: /toggle color theme/i });
     fireEvent.click(toggle);
     expect(document.documentElement.dataset.theme).toBe('light');

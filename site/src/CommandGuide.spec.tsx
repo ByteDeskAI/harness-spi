@@ -1,4 +1,5 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { QuotedRequests } from '@helms-ai/ui';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { compileDocsArtifacts } from '@helms-ai/docs/compiler';
 import { afterEach, expect, it } from 'vitest';
 import config from '../plugin.site.json';
@@ -78,7 +79,7 @@ it('enhances lazy documentation once, keeps raw source and restores the original
   const root = document.createElement('main');
   root.id = 'root';
   document.body.append(root);
-  const app = render(<CommandGuide lookup={lookupExample} />);
+  const app = render(<QuotedRequests.Provider value={true}><CommandGuide lookup={lookupExample} /></QuotedRequests.Provider>);
   const article = document.createElement('article');
   article.className = 'hd-prose';
   const block = document.createElement('div');
@@ -88,17 +89,13 @@ it('enhances lazy documentation once, keeps raw source and restores the original
   block.append(code);
   article.append(block);
   await act(async () => { root.append(article); });
-  const rail = screen.getByRole('tablist');
-  expect(within(rail).getByRole('tab', { name: 'Ask your harness' })).toHaveAttribute('aria-selected', 'true');
-  expect(screen.getByRole('tabpanel')).toHaveTextContent(item.harnessPrompt.replace(/\s+/g, ' '));
-  fireEvent.click(within(rail).getByRole('tab', { name: 'CLI' }));
-  expect(screen.getByRole('tabpanel').textContent).toBe(item.command);
+  expect(article.querySelector("[data-command-example]")).toHaveTextContent(item.harnessPrompt.replace(/\s+/g, " ")); expect(screen.queryByRole("tablist")).toBeNull(); expect(code.textContent).toBe(item.command);
   expect(block.hidden).toBe(true);
   const replacement = block.cloneNode(true);
   if (!(replacement instanceof HTMLElement)) throw new Error('Expected a code block');
   replacement.hidden = false;
   await act(async () => { article.replaceChildren(replacement); });
-  expect(screen.getAllByRole('tablist')).toHaveLength(1);
+  expect(screen.getAllByText('Ask your harness')).toHaveLength(1);
   app.unmount();
   expect(article.querySelector('[hidden], .command-slot')).toBeNull();
 });

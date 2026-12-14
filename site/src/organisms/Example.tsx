@@ -67,11 +67,11 @@ console.log(response.provider, response.result.transformedText)`;
           extra={{ label: 'TypeScript', value: sdk }}
         />
         <details>
-          <summary>Run the TypeScript example</summary>
-          <p>Save the TypeScript snippet as <code>try-voice.mts</code> at the root of the quickstart checkout.</p>
+          <summary>Try this provider locally</summary>
+          <p>Use the example from the developer guide in your local checkout.</p>
           <CommandExample
             label="Run with this provider"
-            harnessPrompt={`Run try-voice.mts with Node using ${sample.id} for this call only. Leave my saved voice provider unchanged.`}
+            harnessPrompt={`Use the local writing example with ${sample.id} for this call only. Leave my saved voice provider unchanged.`}
             command={'HARNESS_SPI_BIND_VOICE_PROFILE_V0_1=' + sample.id + ' node try-voice.mts'}
           />
         </details>
