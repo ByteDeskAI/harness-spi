@@ -605,7 +605,25 @@ function createMockEnv(): {
 }
 
 describe('Static guide routing', () => {
-  it.each(['/llms.txt', '/llms-full.txt', '/registry', '/docs.json'])('keeps %s independent of live records', async (path) => {
+  it.each(['a', 'b', 'c'])('passes range requests for film %s to static assets without querying the registry', async (key) => {
+    const { env } = createMockEnv();
+    const request = new Request('https://harness-spi.helms.ai/identity/console/' + key + '.mp4', {
+      headers: { Range: 'bytes=0-3' },
+    });
+    const partial = new Response(new Uint8Array([0, 0, 0, 32]), {
+      status: 206,
+      headers: { 'Content-Type': 'video/mp4', 'Content-Range': 'bytes 0-3/128' },
+    });
+    const assets = vi.spyOn(env.ASSETS, 'fetch').mockResolvedValueOnce(partial);
+    const db = vi.spyOn(env.DB, 'prepare');
+    const response = await worker.fetch(request, env);
+    expect(assets).toHaveBeenCalledWith(request);
+    expect(response).toBe(partial);
+    expect(response.headers.get('Content-Range')).toBe('bytes 0-3/128');
+    expect(db).not.toHaveBeenCalled();
+  });
+
+  it.each(['/llms.txt', '/llms-full.txt', '/registry', '/docs.json', '/identity/stories/motion.js', '/identity/stories/a.webp'])('keeps %s independent of live records', async (path) => {
     const { env } = createMockEnv();
     const assets = vi.spyOn(env.ASSETS, 'fetch');
     const db = vi.spyOn(env.DB, 'prepare');

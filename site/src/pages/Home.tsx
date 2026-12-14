@@ -1,3 +1,5 @@
+import { StoryHero } from '../hero/StoryHero';
+import '../styles/product-identity.css';
 import { Example } from '../organisms/Example';
 import type { ReactElement } from 'react';
 import { LinkButton } from '@helms-ai/ui';
@@ -11,9 +13,9 @@ export interface HomeProps {
   meta: PluginVersionMeta;
 }
 export function Home({ config, meta }: HomeProps): ReactElement {
-  const [line, rest] = config.headline.split('. ');
   return (
     <div className="landing">
+      <StoryHero tag={meta.tag} />
       <section className="spi-hero">
         <div className="frame split">
           <div className="intro">
@@ -22,17 +24,14 @@ export function Home({ config, meta }: HomeProps): ReactElement {
               {config.displayName} <b>{meta.tag}</b>
               <Icon name="corner" size={14} />
             </a>
-            <h1>
-              {line}.<br />
-              <em>{rest}</em>
-            </h1>
-            <p>{config.summary}</p>
+            <h2 className="flow-heading">How a request reaches a provider</h2>
+            <p>Choose a mode to see how a consumer calls one provider, collects several results or sends a request through a series of checks.</p>
             <div className="actions">
-              <LinkButton variant="primary" tone="brand" size="lg" href="/docs/getting-started/quickstart">
-                Get started <Icon name="arrow" size={18} />
+              <LinkButton variant="primary" tone="brand" size="lg" href="/docs/getting-started/overview">
+                Read the guide <Icon name="arrow" size={18} />
               </LinkButton>
-              <LinkButton size="lg" href="/playground">
-                <Icon name="run" size={16} /> Open playground
+              <LinkButton size="lg" href="/playground/trace">
+                <Icon name="run" size={16} /> Trace a call
               </LinkButton>
             </div>
           </div>
