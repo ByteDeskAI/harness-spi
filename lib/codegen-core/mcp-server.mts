@@ -119,14 +119,148 @@ export function formatMcpToolDescription(description: string, readOnly: boolean)
   return readOnly ? withoutPrefix : `[WRITE] ${withoutPrefix}`;
 }
 
+function validateCanonicalOperationSpecV1(raw: Record<string, unknown>): OperationSpecV1 {
+  const errors: string[] = [];
+  const serviceRaw = raw.service;
+  let serviceName = '';
+  let serviceVersion = '';
+  let toolPrefix = '';
+  let serviceDescription: string | undefined;
+
+  if (!isPlainRecord(serviceRaw)) {
+    errors.push('service must be an object with name, toolPrefix, and version');
+  } else {
+    serviceName = asNonEmptyString(serviceRaw.name) ?? '';
+    toolPrefix = asNonEmptyString(serviceRaw.toolPrefix) ?? '';
+    serviceVersion = asNonEmptyString(serviceRaw.version) ?? '';
+    serviceDescription = asNonEmptyString(serviceRaw.description);
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(serviceName)) {
+      errors.push('service.name must be a kebab-case string');
+    }
+    if (!/^[a-z][a-z0-9_]*$/.test(toolPrefix)) {
+      errors.push('service.toolPrefix must match /^[a-z][a-z0-9_]*$/');
+    }
+    if (!serviceVersion) {
+      errors.push('service.version must be a non-empty string');
+    }
+  }
+
+  const opsRaw = raw.operations;
+  const validatedOps: OperationEntryV1[] = [];
+  if (!Array.isArray(opsRaw) || opsRaw.length === 0) {
+    errors.push('operations must be a non-empty array');
+  } else {
+    const seenIds = new Set<string>();
+    const seenMcpNames = new Set<string>();
+    const seenCliCommands = new Set<string>();
+
+    for (let i = 0; i < opsRaw.length; i += 1) {
+      const item = opsRaw[i];
+      const prefix = `operations[${i}]`;
+      if (!isPlainRecord(item)) {
+        errors.push(`${prefix} must be an object`);
+        continue;
+      }
+
+      const id = asNonEmptyString(item.id) ?? '';
+      if (!/^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9_-]*)*$/.test(id)) {
+        errors.push(`${prefix}.id must match /^[a-z][a-z0-9]*(?:\\.[a-z][a-z0-9_-]*)*$/`);
+      } else if (seenIds.has(id)) {
+        errors.push(`${prefix}.id "${id}" is duplicated`);
+      } else {
+        seenIds.add(id);
+      }
+
+      const cliRaw = isPlainRecord(item.cli) ? item.cli : null;
+      const cliPath =
+        cliRaw && Array.isArray(cliRaw.path) && cliRaw.path.length > 0 && cliRaw.path.every((s): s is string => typeof s === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s))
+          ? cliRaw.path
+          : null;
+      const cliCommand = cliPath ? cliPath.join(' ') : '';
+      if (!cliPath) {
+        errors.push(`${prefix}.cli.path must be a non-empty array of kebab-case segments`);
+      } else if (seenCliCommands.has(cliCommand)) {
+        errors.push(`${prefix}.cli.path "${cliCommand}" is duplicated`);
+      } else {
+        seenCliCommands.add(cliCommand);
+      }
+
+      const mcpRaw = isPlainRecord(item.mcp) ? item.mcp : null;
+      const mcpName = mcpRaw ? (asNonEmptyString(mcpRaw.name) ?? '') : '';
+      const mcpTitle = mcpRaw ? (asNonEmptyString(mcpRaw.title) ?? '') : '';
+      const mcpDescription = mcpRaw ? (asNonEmptyString(mcpRaw.description) ?? '') : '';
+      if (!/^[a-z][a-z0-9_]*$/.test(mcpName)) {
+        errors.push(`${prefix}.mcp.name must match /^[a-z][a-z0-9_]*$/`);
+      } else if (seenMcpNames.has(mcpName)) {
+        errors.push(`${prefix}.mcp.name "${mcpName}" is duplicated`);
+      } else {
+        seenMcpNames.add(mcpName);
+      }
+      if (!mcpTitle) errors.push(`${prefix}.mcp.title must be a non-empty string`);
+      if (!mcpDescription) errors.push(`${prefix}.mcp.description must be a non-empty string`);
+
+      const policyRaw = isPlainRecord(item.policy) ? item.policy : null;
+      const access = policyRaw && (policyRaw.access === 'read' || policyRaw.access === 'write' || policyRaw.access === 'destructive')
+        ? policyRaw.access
+        : null;
+      if (!access) {
+        errors.push(`${prefix}.policy.access must be "read", "write", or "destructive"`);
+      }
+
+      if (!isPlainRecord(item.inputSchema)) {
+        errors.push(`${prefix}.inputSchema must be a JSON Schema object`);
+      }
+      if (!isPlainRecord(item.outputSchema)) {
+        errors.push(`${prefix}.outputSchema must be a JSON Schema object`);
+      }
+
+      if (id && cliPath && mcpName && mcpTitle && mcpDescription && access && isPlainRecord(item.inputSchema) && isPlainRecord(item.outputSchema)) {
+        const cliSummary = asNonEmptyString(cliRaw?.summary) ?? mcpDescription;
+        validatedOps.push({
+          id,
+          mcpName,
+          cliCommand,
+          title: mcpTitle,
+          summary: cliSummary,
+          description: mcpDescription,
+          readOnly: access === 'read',
+          destructive: access === 'destructive',
+          ...(typeof policyRaw?.idempotent === 'boolean' ? { idempotent: policyRaw.idempotent } : {}),
+          inputSchema: item.inputSchema as RawJsonSchema,
+          outputSchema: item.outputSchema as RawJsonSchema,
+        });
+      }
+    }
+  }
+
+  if (errors.length > 0) {
+    throw new OperationSpecValidationError(errors);
+  }
+
+  return {
+    specVersion: '1.0',
+    service: {
+      id: serviceName,
+      name: serviceName,
+      version: serviceVersion,
+      ...(serviceDescription ? { summary: serviceDescription } : {}),
+    },
+    operations: validatedOps,
+  };
+}
+
 export function validateOperationSpec(raw: unknown): OperationSpecV1 {
   const errors: string[] = [];
   if (!isPlainRecord(raw)) {
     throw new OperationSpecValidationError(['Root spec must be a JSON object']);
   }
 
+  if (raw.specVersion === '1.0.0') {
+    return validateCanonicalOperationSpecV1(raw);
+  }
+
   if (raw.specVersion !== '1.0') {
-    errors.push(`specVersion must be "1.0" (received ${JSON.stringify(raw.specVersion)})`);
+    errors.push(`specVersion must be "1.0" or "1.0.0" (received ${JSON.stringify(raw.specVersion)})`);
   }
 
   const serviceRaw = raw.service;

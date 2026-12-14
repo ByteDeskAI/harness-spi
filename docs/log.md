@@ -2,6 +2,7 @@
 
 ## 2026-12-14
 
+- Dogfooded `OperationSpec v1` (`operations.spec.json` declaring all 60 `spi_*` / `spi_app_*` tools, added to `vendor.json`), extended `validateOperationSpec` (`lib/codegen-core/mcp-server.mts`) to validate canonical `1.0.0` specs alongside `1.0`, added the `HARNESS_SPI_READ_ONLY=true` read-only guard in `lib/mcp.mts` (stripping write tools from `tools/list` and blocking write `tools/call`), and added the 5-layer conformance test suite (`test/mcp-kit-conformance.test.mts`).
 - Added polyglot MCP server codegen (`ts-kit`, `ts-zero-dep`, `go`, `py`) and the black-box `mcp-server-runtime@1` TCK in `lib/codegen-core/mcp-server.mts`, and converted `lib/mcp.mts` from CLI subprocess spawning to in-process `MCP / CLI -> API` execution via `lib/cli-core.mts`.
 - Version 0.15.0 adds independent marketplace contracts for commit-pinned Git access and exact-version release discovery with bounded asset reads.
 - Version 0.14.4 adds [coverage checks](reference/site-maintenance.md#repository-lifecycle-checks) for the root test suite. CI now checks lines, statements, functions and branches separately, including unexecuted production files.
