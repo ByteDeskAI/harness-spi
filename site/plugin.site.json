@@ -1,7 +1,7 @@
 {
   "name": "harness-spi",
   "displayName": "Harness SPI",
-  "version": "0.14.4",
+  "version": "0.15.0",
   "headline": "Switch providers. Keep your code.",
   "summary": "Tell your AI coding tools what you need once. Harness SPI helps you find, test and switch between local providers without rewriting your app.",
   "marketplace": "Helms-AI/marketplace",
@@ -77,6 +77,11 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.15.0",
+      "date": "2026-12-14",
+      "summary": "Adds experimental marketplace repository access and release discovery contracts, with local Git and filesystem conformance fixtures."
+    },
     {
       "version": "0.14.4",
       "date": "2026-12-14",
