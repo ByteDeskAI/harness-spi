@@ -27,7 +27,7 @@ describe('Registry navigation and optional catalog fields', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/^1 result$/);
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'nonexistent operation-42' } });
     expect(screen.getByRole('status')).toHaveTextContent(/^0 results$/);
-    expect(screen.getByText(/No matching artifacts/)).toBeVisible();
+    expect(screen.getByText(/No matches yet. Try an operation name or clear the filters/)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Reset filters' })).toHaveAttribute('href', '/registry');
     expect(window.location.search).toEqual('?kind=contracts&q=nonexistent+operation-42');
   });
