@@ -14,6 +14,41 @@ const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05
 
 export const STUDIO_RESOURCE_URI = 'ui://harness-spi/studio.html';
 export const MCP_APP_MIME = 'text/html;profile=mcp-app';
+export const READ_ONLY_ENV_VAR = 'HARNESS_SPI_READ_ONLY' as const;
+
+export const READ_ONLY_BLOCKED_TOOLS: ReadonlySet<string> = new Set([
+  'spi_codegen',
+  'spi_plugin_sync',
+  'spi_bind',
+  'spi_config_catalog_add',
+  'spi_config_cache_clear',
+  'spi_contract_init',
+  'spi_contract_install_local',
+  'spi_contract_publish',
+  'spi_federate_register',
+  'spi_registry_init',
+  'spi_registry_build',
+  'spi_registry_export_worker',
+  'spi_contract_deprecate',
+  'spi_contract_yank',
+  'spi_federate_unregister',
+  'spi_federate_sync',
+  'spi_auth_register',
+  'spi_auth_domain_challenge',
+  'spi_auth_domain_verify',
+  'spi_auth_tokens',
+  'spi_providers_attest',
+  'spi_lock_generate',
+  'spi_app_save_binding',
+  'spi_app_event_test',
+]);
+
+export function isReadOnlyMode(env: NodeJS.ProcessEnv = process.env): boolean {
+  const raw = env[READ_ONLY_ENV_VAR];
+  if (typeof raw !== 'string') return false;
+  const normalized = raw.trim().toLowerCase();
+  return normalized === 'true' || normalized === '1';
+}
 
 const INLINE_UI = { ui: { resourceUri: STUDIO_RESOURCE_URI } };
 const STUDIO_PANE_UI = {
@@ -94,6 +129,7 @@ export interface JsonRpcResponse<TResult = McpRpcResultPayload> {
 export interface HandleRpcOptions {
   readonly defaultCwd?: string;
   readonly env?: NodeJS.ProcessEnv;
+  readonly readOnly?: boolean;
 }
 
 function strArg(args: McpJsonObject, key: string): string {
@@ -1471,6 +1507,7 @@ function buildTools(defaultCwd: string, env: NodeJS.ProcessEnv): McpToolDef[] {
     // --- App-Only Tools (visibility: ["app"]) ---
     {
       name: 'spi_app_state',
+      title: 'Harness SPI Studio State',
       description: 'App-only state hydration for Harness SPI Studio.',
       _meta: APP_ONLY_META,
       inputSchema: { type: 'object', additionalProperties: false, properties: { contract: { type: 'string' } } },
@@ -1488,6 +1525,7 @@ function buildTools(defaultCwd: string, env: NodeJS.ProcessEnv): McpToolDef[] {
     },
     {
       name: 'spi_app_save_binding',
+      title: 'Save SPI Binding',
       description: 'App-only eager persistence for DI bindings from Harness SPI Studio.',
       _meta: APP_ONLY_META,
       inputSchema: {
@@ -1518,6 +1556,7 @@ function buildTools(defaultCwd: string, env: NodeJS.ProcessEnv): McpToolDef[] {
     },
     {
       name: 'spi_app_event_test',
+      title: 'Dispatch Synthetic SPI Event',
       description: 'App-only synthetic contract event dispatch test.',
       _meta: APP_ONLY_META,
       inputSchema: {
@@ -1542,7 +1581,7 @@ function buildTools(defaultCwd: string, env: NodeJS.ProcessEnv): McpToolDef[] {
 
 export async function handleRpc(
   request: JsonRpcRequest | null | undefined,
-  { defaultCwd = process.cwd(), env = process.env }: HandleRpcOptions = {},
+  { defaultCwd = process.cwd(), env = process.env, readOnly }: HandleRpcOptions = {},
 ): Promise<JsonRpcResponse | null> {
   const { method, id, params = {} } = request ?? {};
   if (id === undefined) return null;
@@ -1640,7 +1679,9 @@ export async function handleRpc(
     return err(-32002, `Unknown resource URI: ${uri}`);
   }
 
-  const tools = buildTools(defaultCwd, env);
+  const effectiveReadOnly = readOnly ?? isReadOnlyMode(env);
+  const allTools = buildTools(defaultCwd, env);
+  const tools = effectiveReadOnly ? allTools.filter((t) => !READ_ONLY_BLOCKED_TOOLS.has(t.name)) : allTools;
 
   if (method === 'tools/list') {
     return ok({
@@ -1657,6 +1698,9 @@ export async function handleRpc(
   if (method !== 'tools/call') return err(-32601, `Unknown MCP method: ${method}`);
 
   const toolName = typeof params.name === 'string' ? params.name : '';
+  if (effectiveReadOnly && READ_ONLY_BLOCKED_TOOLS.has(toolName)) {
+    return err(-32602, `Tool "${toolName}" is disabled in read-only mode (${READ_ONLY_ENV_VAR}=true)`);
+  }
   const tool = tools.find((t) => t.name === toolName);
   if (!tool) return err(-32602, `Unknown tool: ${String(params.name)}`);
 

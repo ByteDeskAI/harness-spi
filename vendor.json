@@ -10,6 +10,7 @@
     ".mcp.json",
     "mcp_config.json",
     "capabilities.json",
+    "operations.spec.json",
     "assets/studio.html",
     "catalog/src/contracts.mts",
     "catalog/src/wakeup.mts",
