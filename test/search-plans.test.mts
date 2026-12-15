@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { buildCatalog } from '../catalog/build-catalog.mts';
 import { test } from 'node:test';
 import { planPluginConstruction } from '../lib/construct.mts';
 import { buildConstructionBundle, filterBaseObjectLang, mergeSearchResults, projectFields,
@@ -60,7 +61,7 @@ test('bundles select role-specific dependencies and tolerate missing optional ca
 });
 
 test('planner hydrates consumers, transport settings and provider feature overrides from local contracts', async t => {
-  const ctx = sandbox(t);
+  const ctx = sandbox(t, buildCatalog);
   const contractId = 'harness-discovery@1';
   assert.equal((await planPluginConstruction({ ...ctx, contractId: 'absent@1' })).ok, false);
   for (const [lang, command] of [['python', 'python3'], ['bash', 'bash'], ['other', 'node']] as const) {

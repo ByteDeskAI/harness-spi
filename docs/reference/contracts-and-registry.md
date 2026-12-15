@@ -1,7 +1,7 @@
 ---
 type: Reference
 title: "Standard contracts and registry"
-description: "All 13 standard contracts and 55 operations in this release, with links to schemas, examples, failure behavior and conformance tests."
+description: "All 15 standard contracts and 59 operations in this release, with links to schemas, examples, failure behavior and conformance tests."
 status: stable
 tags: [contracts, reference, tck, compatibility, registry]
 generated:
@@ -29,6 +29,14 @@ The [registry](https://harness-spi.helms.ai/registry) contains the definitions s
 | [`plugin-lifecycle@0.1`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.1) | 0.1.0 | singleton | fail-open | [`audit`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.1/audit), [`scaffold`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.1/scaffold), [`validate-deploy`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.1/validate-deploy), [`configure-deploy`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.1/configure-deploy), [`bump-version`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.1/bump-version), [`vendor`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.1/vendor) |
 | [`plugin-lifecycle@0.2`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.2) | 0.2.0 | singleton | fail-closed | [`inspect`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.2/inspect), [`diff`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.2/diff), [`plan`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.2/plan), [`adopt`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.2/adopt), [`repair`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.2/repair), [`prepare-release`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.2/prepare-release), [`apply`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.2/apply), [`verify-release`](https://harness-spi.helms.ai/registry/plugin-lifecycle@0.2/verify-release) |
 | [`session-wakeup@1`](https://harness-spi.helms.ai/registry/session-wakeup@1) | 1.0.0 | singleton | fail-closed | [`capabilities`](https://harness-spi.helms.ai/registry/session-wakeup@1/capabilities), [`wake`](https://harness-spi.helms.ai/registry/session-wakeup@1/wake), [`status`](https://harness-spi.helms.ai/registry/session-wakeup@1/status) |
+| [`marketplace-repository@0.1`](https://harness-spi.helms.ai/registry/marketplace-repository@0.1) | 0.1.0 | singleton | fail-closed | [`resolve-ref`](https://harness-spi.helms.ai/registry/marketplace-repository@0.1/resolve-ref), [`read-file`](https://harness-spi.helms.ai/registry/marketplace-repository@0.1/read-file) |
+| [`marketplace-release@0.1`](https://harness-spi.helms.ai/registry/marketplace-release@0.1) | 0.1.0 | singleton | fail-closed | [`find-release`](https://harness-spi.helms.ai/registry/marketplace-release@0.1/find-release), [`read-asset`](https://harness-spi.helms.ai/registry/marketplace-release@0.1/read-asset) |
+
+## Marketplace repository access and release discovery
+
+Select each provider independently. Resolve the exact Git ref and use the resulting commit identity for file reads. Supply an explicit byte ceiling for each read. Repository credentials and authorized repository identifiers belong in provider configuration.
+
+Discover a release by its exact version, then read an asset using both the release identifier and the asset identifier. The byte ceiling applies to decoded bytes. Supply a trusted digest when available and keep the exact identities and digest on retry. A provider may discover a release whose host allows edits. Consumers that require immutable releases must enforce that policy independently. Both contracts expose read operations in revision `0.1.0`.
 
 ## Plugin lifecycle
 

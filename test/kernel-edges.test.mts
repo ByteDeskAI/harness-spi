@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { buildCatalog } from '../catalog/build-catalog.mts';
 import { chmodSync, existsSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -151,7 +152,7 @@ test('CLI projects scan and redact results from a mixed set of pipeline stages',
 });
 
 test('workspace locks reject invalid pins and expose each enforcement warning', async t => {
-  const { env, cwd: workspaceRoot, write } = sandbox(t);
+  const { env, cwd: workspaceRoot, write } = sandbox(t, buildCatalog);
   const options = { env, workspaceRoot };
   const path = 'harness-spi.lock.json';
   registerProvider(descriptor, { env });
