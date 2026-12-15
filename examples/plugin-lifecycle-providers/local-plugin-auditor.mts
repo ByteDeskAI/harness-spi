@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ExecProviderBase, SpiOperationError, type SpiOperationHandlers } from '../../lib/provider-base.mts';
+import { ExecProviderBase, SpiOperationError, isDirectEntrypoint, type SpiOperationHandlers } from '../../lib/provider-base.mts';
 import type {
   ExecTransportConfig,
   PluginAuditFinding,
@@ -257,7 +257,7 @@ export class LocalPluginAuditorProvider extends ExecProviderBase<PluginLifecycle
   }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(SCRIPT_PATH)) {
+if (isDirectEntrypoint(import.meta.url)) {
   const provider = new LocalPluginAuditorProvider();
   await provider.serveStdio();
 }

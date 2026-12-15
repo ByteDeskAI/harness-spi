@@ -6,8 +6,8 @@ status: stable
 tags: [reference, typescript, sdk, developer, middleware, provider, generics]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-13T22:20:00Z"
-stale_after: "2027-06-13T22:20:00Z"
+  at: "2026-12-15T21:50:00Z"
+stale_after: "2027-06-15T21:50:00Z"
 ---
 
 The examples use Node.js 22.18 or later and `.mts` files in the source checkout root. The runtime and client use the standard library. See [the quickstart](../getting-started/quickstart.md) for local registrations and the [consumer walkthrough](../workflows/consumer.md) for a first typed call.
@@ -21,7 +21,7 @@ The examples use Node.js 22.18 or later and `.mts` files in the source checkout 
 | `lib/generated-contracts.mts` | Generated built-in contract, operation, model and event types |
 | `lib/messaging.mts` | [Session messaging](#session-messaging) through `MessagingPort`, also exported from `lib/client.mts` |
 | `lib/ports.mts` | `SingletonPort`, `CollectionPort` and `PipelinePort` over a `SpiContractInvoker` |
-| `lib/provider-base.mts` | `defineProvider`, operation handlers, provider classes and structured errors |
+| `lib/provider-base.mts` | `defineProvider`, `isDirectEntrypoint`, operation handlers, provider classes and structured errors |
 | `lib/container.mts` | `SpiContainer`, resolution, descriptor registration, bindings and cache controls |
 | `lib/lite.mts` | Lightweight singleton lookup for static and state data, including the discovery reader |
 
@@ -264,7 +264,7 @@ console.log(reply.result?.length)
 
 ## Provider lifecycle
 
-Start with [the defineProvider recipe](../workflows/provider.md). Use `ExecProviderBase<TContract>` for a custom handler table, `StaticProviderBase<TContract>` for fixed data, or `HybridProviderBase<TContract>` for state and exec routes. `handleEnvelope` processes one request. `serveStdio` handles a sequence, while `serveUnixSocket` returns a server handle. `runMain` dispatches descriptor, registration, socket and stdio modes.
+Start with [the defineProvider recipe](../workflows/provider.md). Use `ExecProviderBase<TContract>` for a custom handler table, `StaticProviderBase<TContract>` for fixed data, or `HybridProviderBase<TContract>` for state and exec routes. `handleEnvelope` processes one request. `serveStdio` handles a sequence, while `serveUnixSocket` returns a server handle. `runMain` dispatches descriptor, registration, socket and stdio modes. Use `isDirectEntrypoint(import.meta.url)` when guarding standalone provider or registration scripts so invocations through symlinked paths still execute reliably.
 
 Hybrid implementations declare `projectedOps`, `mutatingOps`, `opRouting`, `stateConfig` and `execConfig`. After a successful mutating envelope, `refreshStateSnapshot()` runs projected operations with empty parameters and atomically writes the configured registry file. Only project operations that support this and can safely persist the result.
 
