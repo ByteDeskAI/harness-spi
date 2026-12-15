@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // Reference dlp-sanitizer@0.1 provider implementing structured PII + credential policy scanning and redaction.
-import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ExecProviderBase, SpiOperationError, type SpiOperationHandlers } from '../../lib/provider-base.mts';
+import { ExecProviderBase, SpiOperationError, isDirectEntrypoint, type SpiOperationHandlers } from '../../lib/provider-base.mts';
 import type {
   DlpDecision,
   DlpFinding,
@@ -344,7 +343,7 @@ export class StructuredPiiDlpProvider extends ExecProviderBase<DlpSanitizerV01> 
   }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(SCRIPT_PATH)) {
+if (isDirectEntrypoint(import.meta.url)) {
   const provider = new StructuredPiiDlpProvider();
   await provider.serveStdio();
 }

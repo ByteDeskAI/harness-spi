@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Registers all 4 reference voice-profile@0.1 providers into ~/.config/harness-spi/ (or HARNESS_SPI_HOME).
-import { fileURLToPath } from 'node:url';
 import type { RegisterProviderResult } from '../../lib/container.mts';
+import { isDirectEntrypoint } from '../../lib/provider-base.mts';
 import { AsdSte100Provider } from './asd-ste100.mts';
 import { ExecutiveBlufProvider } from './executive-bluf.mts';
 import { Iso24495PlainEnglishProvider } from './iso-24495-plain-english.mts';
@@ -27,7 +27,7 @@ export function registerAllVoiceProviders(opts?: { readonly env?: NodeJS.Process
   return createReferenceVoiceProviders().map((provider) => provider.register(opts));
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isDirectEntrypoint(import.meta.url)) {
   const results = registerAllVoiceProviders();
   process.stdout.write(
     `${JSON.stringify(

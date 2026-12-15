@@ -1,5 +1,6 @@
 // Shared deterministic NLP, readability, sentence-splitting, and audit utilities for voice-profile@0.1 providers.
 // Strictly zero external dependencies.
+import { SpiOperationError } from '../../lib/provider-base.mts';
 import type { VoiceAuditMetrics, VoiceTextMetrics } from '../../lib/types.mts';
 
 export interface ReplacementRule {
@@ -27,6 +28,13 @@ export function normalizeWhitespace(text: string): string {
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+}
+
+export function requireTextParam(params: { readonly text?: unknown } | null | undefined): string {
+  if (typeof params?.text !== 'string') {
+    throw new SpiOperationError('INVALID_PARAMS', 'Param "text" must be a string.');
+  }
+  return normalizeWhitespace(params.text);
 }
 
 export function splitSentences(text: string): string[] {

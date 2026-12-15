@@ -1699,6 +1699,7 @@ public enum ${ctx.servicePascal}MCP {
     }`,
     );
 
+    const swiftExistentialTransport = `any ${ctx.servicePascal}ClientTransport`;
     const clientSwift = `// ${ctx.headerComment}
 import Foundation
 import MCPKit
@@ -1708,9 +1709,9 @@ public protocol ${ctx.servicePascal}ClientTransport: Sendable {
 }
 
 public struct ${ctx.servicePascal}Client: Sendable {
-    private let transport: any ${ctx.servicePascal}ClientTransport
+    private let transport: ${swiftExistentialTransport}
 
-    public init(transport: any ${ctx.servicePascal}ClientTransport) {
+    public init(transport: ${swiftExistentialTransport}) {
         self.transport = transport
     }
 

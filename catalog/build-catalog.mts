@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDirectEntrypoint } from '../lib/provider-base.mts';
 import { buildBaseObjects } from './src/base-objects.mts';
 import { CONTRACTS } from './src/contracts.mts';
 import { messagingV110, messagingTckV110 } from './src/messaging-v110.mts';
@@ -637,7 +638,7 @@ export function buildCatalog(outDir: string = OUT): BuildCatalogResult {
   };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectEntrypoint(import.meta.url)) {
   const res = buildCatalog();
   console.log(JSON.stringify(res, null, 2));
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Reference voice-profile@0.1 provider implementing ISO 24495-1:2023 (Plain Language — Part 1: Governing Principles and Guidelines).
 import { fileURLToPath } from 'node:url';
-import { ExecProviderBase, type SpiOperationHandlers } from '../../lib/provider-base.mts';
+import { ExecProviderBase, isDirectEntrypoint, type SpiOperationHandlers } from '../../lib/provider-base.mts';
 import type {
   ExecTransportConfig,
   VoiceAuditResult,
@@ -18,7 +18,7 @@ import {
   computeTransformMetrics,
   countWords,
   detectPassiveClauses,
-  normalizeWhitespace,
+  requireTextParam,
   splitLongSentence,
   splitSentences,
   type ReplacementRule,
@@ -153,7 +153,7 @@ export class Iso24495PlainEnglishProvider extends ExecProviderBase<VoiceProfileV
   }
 
   private transformText(params: { text: string; audience?: string; contentType?: string }): VoiceTransformResult {
-    const originalText = normalizeWhitespace(params.text);
+    const originalText = requireTextParam(params);
     const { text: simplified, hits } = applyReplacements(originalText, ISO_24495_RULES);
     const sentences = splitSentences(simplified).flatMap((s) => splitLongSentence(s, 20));
     const appliedRules = [...new Set(hits.map((h) => `${h.ruleId}: "${h.matched}" -> "${h.replacement}"`))];
@@ -184,7 +184,7 @@ export class Iso24495PlainEnglishProvider extends ExecProviderBase<VoiceProfileV
   }
 
   private auditText(params: { text: string }): VoiceAuditResult {
-    const text = normalizeWhitespace(params.text);
+    const text = requireTextParam(params);
     const metrics = computeAuditMetrics(text);
     const violations: VoiceAuditViolation[] = [];
     const { hits } = applyReplacements(text, ISO_24495_RULES);
@@ -253,7 +253,7 @@ export class Iso24495PlainEnglishProvider extends ExecProviderBase<VoiceProfileV
   }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isDirectEntrypoint(import.meta.url)) {
   const provider = new Iso24495PlainEnglishProvider();
   await provider.serveStdio();
 }
