@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ExecProviderBase, SpiOperationError, type SpiOperationHandlers } from '../../lib/provider-base.mts';
+import { ExecProviderBase, SpiOperationError, isDirectEntrypoint, type SpiOperationHandlers } from '../../lib/provider-base.mts';
 import type {
   ExecTransportConfig,
   RulebookEffectiveRulesResult,
@@ -268,7 +268,7 @@ export class MarkdownRulesInspectorProvider extends ExecProviderBase<RulebookEng
   }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(SCRIPT_PATH)) {
+if (isDirectEntrypoint(import.meta.url)) {
   const provider = new MarkdownRulesInspectorProvider();
   await provider.serveStdio();
 }

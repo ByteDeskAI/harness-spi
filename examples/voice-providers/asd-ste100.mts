@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Reference voice-profile@0.1 provider implementing ASD-STE100 (Simplified Technical English — Controlled Natural Language).
 import { fileURLToPath } from 'node:url';
-import { ExecProviderBase, type SpiOperationHandlers } from '../../lib/provider-base.mts';
+import { ExecProviderBase, isDirectEntrypoint, type SpiOperationHandlers } from '../../lib/provider-base.mts';
 import type {
   ExecTransportConfig,
   VoiceAuditResult,
@@ -19,7 +19,7 @@ import {
   countWords,
   detectHedgingTerms,
   detectPassiveClauses,
-  normalizeWhitespace,
+  requireTextParam,
   splitLongSentence,
   splitSentences,
   type ReplacementRule,
@@ -165,7 +165,7 @@ export class AsdSte100Provider extends ExecProviderBase<VoiceProfileV01> {
   }
 
   private transformText(params: { text: string; contentType?: string }): VoiceTransformResult {
-    const originalText = normalizeWhitespace(params.text);
+    const originalText = requireTextParam(params);
     const maxWords = params.contentType === 'descriptive' ? 25 : 20;
     const { text: controlled, hits } = applyReplacements(originalText, STE_RULES);
     const rawSents = splitSentences(controlled).flatMap((s) => splitLongSentence(s, maxWords));
@@ -195,7 +195,7 @@ export class AsdSte100Provider extends ExecProviderBase<VoiceProfileV01> {
   }
 
   private auditText(params: { text: string; contentType?: string }): VoiceAuditResult {
-    const text = normalizeWhitespace(params.text);
+    const text = requireTextParam(params);
     const maxWords = params.contentType === 'descriptive' ? 25 : 20;
     const metrics = computeAuditMetrics(text);
     const violations: VoiceAuditViolation[] = [];
@@ -266,7 +266,7 @@ export class AsdSte100Provider extends ExecProviderBase<VoiceProfileV01> {
   }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isDirectEntrypoint(import.meta.url)) {
   const provider = new AsdSte100Provider();
   await provider.serveStdio();
 }

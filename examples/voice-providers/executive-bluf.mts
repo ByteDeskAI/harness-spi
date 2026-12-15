@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Reference voice-profile@0.1 provider implementing Executive BLUF (Bottom Line Up Front) decision-briefing voice.
 import { fileURLToPath } from 'node:url';
-import { ExecProviderBase, type SpiOperationHandlers } from '../../lib/provider-base.mts';
+import { ExecProviderBase, isDirectEntrypoint, type SpiOperationHandlers } from '../../lib/provider-base.mts';
 import type {
   ExecTransportConfig,
   VoiceAuditResult,
@@ -18,7 +18,7 @@ import {
   computeTransformMetrics,
   countWords,
   detectHedgingTerms,
-  normalizeWhitespace,
+  requireTextParam,
   splitLongSentence,
   splitSentences,
   type ReplacementRule,
@@ -149,7 +149,7 @@ export class ExecutiveBlufProvider extends ExecProviderBase<VoiceProfileV01> {
   }
 
   private transformText(params: { text: string }): VoiceTransformResult {
-    const originalText = normalizeWhitespace(params.text);
+    const originalText = requireTextParam(params);
     const { text: tightened, hits } = applyReplacements(originalText, BLUF_RULES);
     const clauses = splitSentences(tightened).flatMap((s) => splitLongSentence(s, 15));
     const appliedRules = [...new Set(hits.map((h) => `${h.ruleId}: "${h.matched}" -> "${h.replacement}"`))];
@@ -192,7 +192,7 @@ export class ExecutiveBlufProvider extends ExecProviderBase<VoiceProfileV01> {
   }
 
   private auditText(params: { text: string }): VoiceAuditResult {
-    const text = normalizeWhitespace(params.text);
+    const text = requireTextParam(params);
     const metrics = computeAuditMetrics(text);
     const violations: VoiceAuditViolation[] = [];
     const { hits } = applyReplacements(text, BLUF_RULES);
@@ -261,7 +261,7 @@ export class ExecutiveBlufProvider extends ExecProviderBase<VoiceProfileV01> {
   }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isDirectEntrypoint(import.meta.url)) {
   const provider = new ExecutiveBlufProvider();
   await provider.serveStdio();
 }

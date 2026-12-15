@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // Reference harness-catalog@1 contributor publishing community & AI-native IDE harness definitions.
-import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ExecProviderBase, type SpiOperationHandlers } from '../../lib/provider-base.mts';
+import { ExecProviderBase, isDirectEntrypoint, type SpiOperationHandlers } from '../../lib/provider-base.mts';
 import type {
   HarnessCatalogV1,
   HarnessCatalogV1ListDefinitionsResult,
@@ -87,7 +86,7 @@ export class CommunityIdeCatalogProvider extends ExecProviderBase<HarnessCatalog
   }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(SCRIPT_PATH)) {
+if (isDirectEntrypoint(import.meta.url)) {
   const provider = new CommunityIdeCatalogProvider();
   await provider.serveStdio();
 }

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Registers reference providers across all 9 contract families covered by built-in reference implementations.
-import { fileURLToPath } from 'node:url';
 import type { RegisterProviderResult } from '../lib/container.mts';
-import type { RegisterProviderOptions } from '../lib/provider-base.mts';
+import { PACKAGE_VERSION } from '../lib/paths.mts';
+import { isDirectEntrypoint, type RegisterProviderOptions } from '../lib/provider-base.mts';
 import type { ExecTransportConfig } from '../lib/types.mts';
 import { LocalCliInvokerProvider } from './agent-invocation-providers/local-cli-invoker.mts';
 import { XdgMaildirSpoolProvider } from './agent-messaging-providers/xdg-maildir-spool.mts';
@@ -58,7 +58,7 @@ function registerExecInstance(
     overrides: {
       ...(scriptPath ? { health: { mode: 'file-exists', path: scriptPath } } : {}),
       metadata: {
-        registeredBy: 'Helms-AI/harness-spi@0.7.1',
+        registeredBy: `Helms-AI/harness-spi@${PACKAGE_VERSION}`,
         registeredAt: new Date().toISOString(),
       },
     },
@@ -75,7 +75,7 @@ export function registerAllReferenceProviders(
   return results;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isDirectEntrypoint(import.meta.url)) {
   const results = registerAllReferenceProviders({ includeVoice: true });
   process.stdout.write(
     `${JSON.stringify(

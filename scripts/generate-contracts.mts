@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONTRACTS } from '../catalog/src/contracts.mts';
+import { isDirectEntrypoint } from '../lib/provider-base.mts';
 import { emitBuiltInContractsRegistryFile } from '../lib/spi-codegen/registry-emitter.mts';
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -27,7 +28,7 @@ export function generateBuiltInContractsFile(outPath: string = DEFAULT_OUT): Gen
   };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectEntrypoint(import.meta.url)) {
   const res = generateBuiltInContractsFile();
   console.log(JSON.stringify(res, null, 2));
 }
