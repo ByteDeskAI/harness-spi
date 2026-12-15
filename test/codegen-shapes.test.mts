@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { buildCatalog } from '../catalog/build-catalog.mts';
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -90,7 +91,7 @@ test('native targets render union, enum, typed dictionary, empty service and nul
 });
 
 test('target verification distinguishes invalid identifiers and unknown adapters from working native targets', async t => {
-  const { cwd: workspaceRoot, env } = sandbox(t);
+  const { cwd: workspaceRoot, env } = sandbox(t, buildCatalog);
   await assert.rejects(verifyLanguageTarget({ lang: '../bad', env, workspaceRoot }), /Invalid language/);
   const unsupported = await verifyLanguageTarget({ lang: 'absent', env, workspaceRoot });
   assert.equal(unsupported.stages.generate.ok, false);

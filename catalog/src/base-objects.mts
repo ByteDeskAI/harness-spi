@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ContractCodegenEngine, renderGoKernel, renderPythonKernel } from '../../lib/codegen-core/index.mts';
+import { ContractCodegenEngine, renderGoKernel, renderPythonKernel, renderSwiftKernel } from '../../lib/codegen-core/index.mts';
 import type { BaseObjectArtifact } from '../../lib/search-engine.mts';
 import { CONTRACTS } from './contracts.mts';
 import { TCK_SUITES } from './tck.mts';
@@ -377,12 +377,12 @@ export function startUnixSpiServer({ socketPath, providerId, handlers }) {
     },
     {
       id: 'spi-kernel-polyglot',
-      name: 'Polyglot Tier-B Stdlib Kernels (Python 3.11+ & Go 1.22+)',
+      name: 'Polyglot Tier-B Stdlib Kernels (Python 3.11+, Go 1.22+ & Swift 6)',
       pattern: 'singleton-di',
-      languages: ['python', 'go', 'bash'],
+      languages: ['python', 'go', 'swift', 'bash'],
       summary:
-        'Zero-dependency Tier-B stdlib SPI runtime kernels (Python 3.11+ spi_kernel.py & Go 1.22+ spi_kernel.go) and Tier-A CLI bridge (spi-bridge.sh) proven 100% compliant against kernel-tck.json.',
-      tags: ['kernel', 'python', 'go', 'bash', 'zero-dep', 'semver', 'ndjson', 'codegen'],
+        'Zero-dependency Tier-B stdlib SPI runtime kernels (Python 3.11+ spi_kernel.py, Go 1.22+ spi_kernel.go & Swift 6 SpiKernel.swift) and Tier-A CLI bridge (spi-bridge.sh) proven 100% compliant against kernel-tck.json.',
+      tags: ['kernel', 'python', 'go', 'swift', 'bash', 'zero-dep', 'semver', 'ndjson', 'codegen'],
       implementations: {
         python: {
           filename: 'spi_kernel.py',
@@ -392,13 +392,17 @@ export function startUnixSpiServer({ socketPath, providerId, handlers }) {
           filename: 'spi_kernel.go',
           code: renderGoKernel('spi'),
         },
+        swift: {
+          filename: 'SpiKernel.swift',
+          code: renderSwiftKernel(),
+        },
         bash: {
           filename: 'spi-bridge.sh',
           code: pickFile(bridgeDiscoveryBundle.files, 'spi-bridge.sh'),
         },
       },
       aiHints: {
-        usage: 'Generate full typed contract SDKs + TCKs + kernels via `harness-spi codegen <contract-uri> --lang <ts|py|go|bridge> --out <dir>`.',
+        usage: 'Generate full typed contract SDKs + TCKs + kernels via `harness-spi codegen <contract-uri> --lang <ts|py|go|swift|bridge> --out <dir>`.',
       },
     },
   ];

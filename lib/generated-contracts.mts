@@ -2,6 +2,129 @@
 // Generated from `catalog/src/contracts.mts` via `lib/spi-codegen/registry-emitter.mts`.
 import type { SpiContractDef, SpiOperationDef } from './types.mts';
 
+// === marketplace-repository@0.1 (v0.1.0) ===
+
+export interface MarketplaceFile {
+  /** RFC 4648 standard padded base64 without line breaks. */
+  readonly contentBase64: string;
+  readonly size: number;
+  readonly sha256: string;
+}
+
+export interface MarketplaceRepositoryV01ResolveRefParams {
+  readonly repository: string;
+  readonly kind: 'branch' | 'tag';
+  readonly ref: string;
+}
+
+export interface MarketplaceRepositoryV01ResolveRefResult {
+  readonly revision: string;
+}
+
+export interface MarketplaceRepositoryV01ReadFileParams {
+  readonly repository: string;
+  readonly revision: string;
+  readonly path: string;
+  readonly maxBytes: number;
+}
+
+export interface MarketplaceRepositoryV01ReadFileResult {
+  /** RFC 4648 standard padded base64 without line breaks. */
+  readonly contentBase64: string;
+  readonly size: number;
+  readonly sha256: string;
+}
+
+export interface MarketplaceRepositoryV01
+  extends SpiContractDef<
+    'marketplace-repository@0.1',
+    'singleton',
+    {
+      "resolve-ref": SpiOperationDef<MarketplaceRepositoryV01ResolveRefParams, MarketplaceRepositoryV01ResolveRefResult>;
+      "read-file": SpiOperationDef<MarketplaceRepositoryV01ReadFileParams, MarketplaceRepositoryV01ReadFileResult>;
+    },
+    Record<string, Record<string, unknown>>
+  > {}
+
+export type MarketplaceRepositoryV01ErrorCode = 'INVALID_PARAMS' | 'PERMISSION_DENIED' | 'SCHEMA_MISMATCH' | 'UNSUPPORTED_OP' | 'UNAVAILABLE';
+
+// === marketplace-release@0.1 (v0.1.0) ===
+
+export interface DiscoveredReleaseAssetsItem {
+  readonly id: string;
+  readonly name: string;
+  readonly size: number;
+  readonly sha256?: string;
+  readonly downloadUrl?: string;
+}
+
+export interface DiscoveredRelease {
+  readonly id: string;
+  readonly version: string;
+  readonly draft: boolean;
+  readonly prerelease: boolean;
+  readonly body: string | null;
+  readonly assets: DiscoveredReleaseAssetsItem[];
+}
+
+export interface ReleaseAssetContents {
+  /** RFC 4648 standard padded base64 without line breaks. */
+  readonly contentBase64: string;
+  readonly size: number;
+  readonly sha256: string;
+}
+
+export interface MarketplaceReleaseV01FindReleaseParams {
+  readonly source: string;
+  readonly version: string;
+}
+
+export interface MarketplaceReleaseV01FindReleaseResultAssetsItem {
+  readonly id: string;
+  readonly name: string;
+  readonly size: number;
+  readonly sha256?: string;
+  readonly downloadUrl?: string;
+}
+
+export interface MarketplaceReleaseV01FindReleaseResult {
+  readonly id: string;
+  readonly version: string;
+  readonly draft: boolean;
+  readonly prerelease: boolean;
+  readonly body: string | null;
+  readonly assets: MarketplaceReleaseV01FindReleaseResultAssetsItem[];
+}
+
+export interface MarketplaceReleaseV01ReadAssetParams {
+  readonly source: string;
+  readonly version: string;
+  readonly releaseId: string;
+  readonly assetId: string;
+  readonly maxBytes: number;
+  readonly expectedSha256?: string;
+}
+
+export interface MarketplaceReleaseV01ReadAssetResult {
+  /** RFC 4648 standard padded base64 without line breaks. */
+  readonly contentBase64: string;
+  readonly size: number;
+  readonly sha256: string;
+}
+
+export interface MarketplaceReleaseV01
+  extends SpiContractDef<
+    'marketplace-release@0.1',
+    'singleton',
+    {
+      "find-release": SpiOperationDef<MarketplaceReleaseV01FindReleaseParams, MarketplaceReleaseV01FindReleaseResult>;
+      "read-asset": SpiOperationDef<MarketplaceReleaseV01ReadAssetParams, MarketplaceReleaseV01ReadAssetResult>;
+    },
+    Record<string, Record<string, unknown>>
+  > {}
+
+export type MarketplaceReleaseV01ErrorCode = 'INVALID_PARAMS' | 'PERMISSION_DENIED' | 'SCHEMA_MISMATCH' | 'UNSUPPORTED_OP' | 'UNAVAILABLE';
+
 // === session-wakeup@1 (v1.0.0) ===
 
 export interface WakeReceipt {
@@ -1435,6 +1558,8 @@ export interface PluginLifecycleV01
 export type PluginLifecycleV01ErrorCode = 'INVALID_PARAMS' | 'UNSUPPORTED_OP' | 'UNAVAILABLE';
 
 export interface GeneratedSpiContractRegistry {
+  'marketplace-repository@0.1': MarketplaceRepositoryV01;
+  'marketplace-release@0.1': MarketplaceReleaseV01;
   'session-wakeup@1': SessionWakeupV1;
   'plugin-lifecycle@0.2': PluginLifecycleV02;
   'harness-discovery@1': HarnessDiscoveryV1;

@@ -21,9 +21,9 @@ describe('Plugin site template', () => {
     window.history.replaceState(null, '', '/');
   });
 
-  it('uses the published GitHub repository and keeps the registered catalog alias', () => {
+  it('uses the published GitHub repository and uses the helms-ai catalog alias', () => {
     const marketplace = 'Helms-AI/marketplace';
-    const marketplaceAlias = 'ryanhelms';
+    const marketplaceAlias = 'helms-ai';
     for (const settings of [config, deploy]) {
       expect(settings).toMatchObject({ marketplace, marketplaceAlias });
     }
@@ -78,7 +78,7 @@ describe('Plugin site template', () => {
     const codexTab = screen.getByRole('tab', { name: 'OpenAI Codex' });
     fireEvent.click(codexTab);
     expect(codexTab).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText(/enable harness-spi@ryanhelms in the plugins menu/i)).toBeVisible(); expect(screen.queryByText(/codex plugin marketplace add/i)).toBeNull();
+    expect(screen.getByText(/enable harness-spi@helms-ai in the plugins menu/i)).toBeVisible(); expect(screen.queryByText(/codex plugin marketplace add/i)).toBeNull();
   });
 
   it('toggles between dark and light themes on documentElement', () => {

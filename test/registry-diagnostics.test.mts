@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { buildCatalog } from '../catalog/build-catalog.mts';
 import { rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { buildStaticRegistry, initRegistryScaffold, validateStaticRegistry } from '../lib/registry-builder.mts';
 import { generateRegistryKeypair } from '../lib/signing.mts';
@@ -97,7 +98,7 @@ test('catalog HTTP contract handles read-only methods, empty indexes, filtering 
   writeFileSync(write('invalid.json', {}), 'invalid');
   assert.equal(await (await read('/invalid?fields=id')).text(), 'invalid');
   assert.equal(readOnly.readJson('invalid.json'), null);
-  const catalog = createFsCatalogStore(resolve('dist/catalog'));
+  const catalog = createFsCatalogStore(buildCatalog(join(cwd, 'official')).outDir);
   for (const suffix of ['', '?trust=official', '?status=missing', '?namespace=missing', '?sourceDomain=missing',
     '?q=demo&maxTokens=100&limit=3&tag=demo&kind=contract&cardinality=collection&lang=ts&transport=exec&feature=detect']) {
     for (const md of [true, false]) {

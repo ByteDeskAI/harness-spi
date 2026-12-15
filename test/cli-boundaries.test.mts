@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { buildCatalog } from '../catalog/build-catalog.mts';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { chmodSync, existsSync } from 'node:fs';
@@ -14,7 +15,7 @@ import { sandbox, descriptor, spec, suite } from './sandbox.mts';
 const script = resolve('scripts/harness-spi.mts');
 
 test('CLI checks required arguments before performing actions', async t => {
-  const ctx = sandbox(t);
+  const ctx = sandbox(t, buildCatalog);
   ctx.env.HARNESS_SPI_REGISTRY_URL = 'http://127.0.0.1:1';
   const commands = [
     'schemas get', 'patterns get', 'templates get', 'base-objects get', 'contract resolve', 'contract get',
@@ -41,7 +42,7 @@ test('CLI checks required arguments before performing actions', async t => {
 });
 
 test('CLI contract target aliases and catalog settings', async t => {
-  const ctx = sandbox(t);
+  const ctx = sandbox(t, buildCatalog);
   const { cwd, write } = ctx;
   const file = write('contract.json', spec);
   write('tck.json', suite);
@@ -194,7 +195,7 @@ test('worker recovers from malformed frames and serves subsequent requests', t =
 });
 
 test('serve announces a usable ephemeral loopback endpoint', async t => {
-  const { cwd, env } = sandbox(t);
+  const { cwd, env } = sandbox(t, buildCatalog);
   env.NODE_V8_COVERAGE = process.env.NODE_V8_COVERAGE;
   // Exit via Node shutdown so the CLI can finish writing its profiles on SIGTERM.
   const shutdown = 'process.on("SIGTERM", () => process.exit(0))';
