@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -454,4 +455,123 @@ test('runMcpServerRuntimeTck catches [WRITE] prefix violations, missing x-mcp-re
     sampleCalls: [{ id: 'cli-fail', mcpName: 't1', input: {}, cliArgv: [], expectOk: false }],
   });
   assert.equal(cliFailReport.checks.find((c) => c.id === 'parity.cli-mcp.cli-fail')?.ok, true);
+});
+
+test('generateMcpServer emits strict Swift 6 bundle targeting MCPKit and passes live TCK when mcp-kit-swift is available', async () => {
+  const bundle = generateMcpServer(SAMPLE_SPEC, { target: 'swift' });
+  assert.equal(bundle.targetId, 'swift');
+  const files = new Map(bundle.files.map((f) => [f.path, f.content]));
+
+  assert.ok(files.has('Package.swift'));
+  assert.ok(files.has('Sources/AcmeWidgets/Types.swift'));
+  assert.ok(files.has('Sources/AcmeWidgets/Registry.swift'));
+  assert.ok(files.has('Sources/AcmeWidgets/CLI.swift'));
+  assert.ok(files.has('Sources/AcmeWidgets/MCPServerAdapter.swift'));
+  assert.ok(files.has('Sources/AcmeWidgets/Client.swift'));
+
+  assert.match(files.get('Package.swift') ?? '', /mcp-kit-swift/);
+  assert.match(files.get('Sources/AcmeWidgets/Types.swift') ?? '', /public struct WidgetsListInput: Codable, Sendable, Equatable/);
+  assert.match(files.get('Sources/AcmeWidgets/Registry.swift') ?? '', /\[WRITE\] Create a new widget in the active workspace\./);
+  assert.match(files.get('Sources/AcmeWidgets/MCPServerAdapter.swift') ?? '', /MCPServerConfig/);
+  assert.match(files.get('Sources/AcmeWidgets/Client.swift') ?? '', /public struct AcmeWidgetsClient: Sendable/);
+
+  // Live black-box TCK against compiled Swift binary when sibling mcp-kit-swift exists
+  const localKitPath = path.resolve(process.cwd(), '../mcp-kit-swift');
+  if (!fs.existsSync(path.join(localKitPath, 'Package.swift'))) {
+    return;
+  }
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hspi-swift-tck-'));
+  try {
+    for (const file of bundle.files) {
+      const dest = path.join(tmpDir, file.path);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, file.content, 'utf8');
+    }
+
+    // Override Package.swift to point to local mcp-kit-swift and add executable target
+    fs.writeFileSync(
+      path.join(tmpDir, 'Package.swift'),
+      `// swift-tools-version: 6.0
+import PackageDescription
+
+let package = Package(
+    name: "acme-widgets",
+    platforms: [.macOS(.v13)],
+    dependencies: [
+        .package(path: ${JSON.stringify(localKitPath)}),
+    ],
+    targets: [
+        .target(
+            name: "AcmeWidgets",
+            dependencies: [.product(name: "MCPKit", package: "mcp-kit-swift")]
+        ),
+        .executableTarget(
+            name: "acme-widgets",
+            dependencies: ["AcmeWidgets", .product(name: "MCPKit", package: "mcp-kit-swift")]
+        ),
+    ]
+)
+`,
+      'utf8',
+    );
+
+    const execDir = path.join(tmpDir, 'Sources', 'acme-widgets');
+    fs.mkdirSync(execDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(execDir, 'main.swift'),
+      `import AcmeWidgets
+import Foundation
+import MCPKit
+
+struct LiveHandlers: AcmeWidgetsHandlers {
+    typealias UserContext = Void
+
+    func widgetsList(_ input: WidgetsListInput, context: CommandContext<Void>) async throws -> WidgetsListOutput {
+        WidgetsListOutput(items: [], total: input.limit ?? 0, cursor: .null)
+    }
+
+    func widgetsCreate(_ input: WidgetsCreateInput, context: CommandContext<Void>) async throws -> WidgetsCreateOutput {
+        WidgetsCreateOutput(id: "w-1", name: input.name)
+    }
+
+    func widgetsPing(_ input: WidgetsPingInput, context: CommandContext<Void>) async throws -> WidgetsPingOutput {
+        WidgetsPingOutput()
+    }
+}
+
+let registry = try makeAcmeWidgetsRegistry(handlers: LiveHandlers())
+let args = Array(CommandLine.arguments.dropFirst())
+if args.first == "--mcp" {
+    let server = AcmeWidgetsMCP.makeServer(registry: registry)
+    try await server.serveStdio(userContext: ())
+} else {
+    let result = await AcmeWidgetsCLI.run(registry: registry, arguments: args, userContext: ())
+    if !result.stdout.isEmpty { FileHandle.standardOutput.write(Data(result.stdout.utf8)) }
+    if !result.stderr.isEmpty { FileHandle.standardError.write(Data(result.stderr.utf8)) }
+    exit(result.exitCode)
+}
+`,
+      'utf8',
+    );
+
+    execFileSync('swift', ['build'], { cwd: tmpDir, stdio: 'pipe' });
+    const binDir = execFileSync('swift', ['build', '--show-bin-path'], { cwd: tmpDir, encoding: 'utf8' }).trim();
+    const binPath = path.join(binDir, 'acme-widgets');
+
+    const report = await runMcpServerRuntimeTck({
+      spec: SAMPLE_SPEC,
+      mcpCommand: { command: binPath, args: ['--mcp'], cwd: tmpDir },
+      cliCommand: { command: binPath, cwd: tmpDir },
+      sampleCalls: [
+        { id: 'list', mcpName: 'widgets_list', input: { limit: 5 }, cliArgv: ['widgets', 'list', '--limit', '5'] },
+        { id: 'create', mcpName: 'widgets_create', input: { name: 'sprocket' }, cliArgv: ['widgets', 'create', '--name', 'sprocket'] },
+        { id: 'ping', mcpName: 'widgets_ping', input: {}, cliArgv: ['widgets', 'ping'] },
+      ],
+    });
+    assert.equal(report.ok, true, `Swift TCK failed: ${JSON.stringify(report.checks.filter((c) => !c.ok))}`);
+    assert.equal(report.contract, MCP_SERVER_RUNTIME_TCK_CONTRACT);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });
