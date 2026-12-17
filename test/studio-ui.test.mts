@@ -3,6 +3,7 @@ import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import { setImmediate as settle } from 'node:timers/promises';
 import { JSDOM } from 'jsdom';
+import pkg from '../package.json' with { type: 'json' };
 import { App, effects } from './studio-host.mts';
 
 const discovery = 'harness-discovery@1';
@@ -67,6 +68,7 @@ test('Studio renders and routes host events without a live MCP server', async t 
   assert.deepEqual(effects, ['dark', { accent: 'blue' }, 'demo']);
   host.ontoolinput({});
   contains('Syncing');
+  contains('v' + pkg.version);
   for (const payload of [{}, { content: [{}] }, { content: [{ text: 'broken' }] }, { content: [{ text: 'null' }] }]) {
     host.ontoolresult(payload);
   }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.1 (2026-12-17)
+
+- Export `isDirectEntrypoint` from the TypeScript SDK so providers and registration scripts run through symlinks.
+- Return `INVALID_PARAMS` when a voice example receives a request without `text`.
+- Generate Swift 6 MCP servers targeting MCPKit and check the compiled server with the runtime conformance suite.
+
 ## 0.16.0 (2026-12-14)
 
 - Adds a first-class Tier-B Swift 6 codegen target (`--lang swift`) emitting SwiftPM 6.0 packages with `Codable` + `Sendable` models, runtime validators, typed client/provider bases, mocks, XCTest suites, and a zero-dependency Foundation-only `SpiKernel.swift` verified against `kernel-tck.json` and cross-language `SpiTckRunner`.

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import pkg from '../package.json' with { type: 'json' };
 import vendor from '../vendor.json' with { type: 'json' };
 
 test('the vendored plugin starts its CLI and messaging client without the checkout', t => {
@@ -58,4 +59,19 @@ test('the vendored plugin starts its CLI and messaging client without the checko
     console.log(result.result?.messageId);
   `);
   assert.equal(output.trim(), 'ask');
+});
+
+test('the runtime reports the release version when package metadata is incomplete or unreadable', () => {
+  for (const manifest of ['{}', '{']) {
+    const version = execFileSync(process.execPath, ['--input-type=module', '--eval', `
+      import fs from 'node:fs';
+      import { resolve } from 'node:path';
+      const read = fs.readFileSync;
+      fs.readFileSync = (file, ...args) =>
+        file === resolve('package.json') ? process.argv[1] : read(file, ...args);
+      const { PACKAGE_VERSION } = await import('./lib/paths.mts');
+      process.stdout.write(PACKAGE_VERSION);
+    `, manifest], { cwd: path.resolve(import.meta.dirname, '..'), encoding: 'utf8' });
+    assert.equal(version, pkg.version, manifest);
+  }
 });
