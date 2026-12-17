@@ -1,0 +1,95 @@
+name: Probe SPI draft access
+on:
+  workflow_call:
+    secrets:
+      site-app-key:
+        required: true
+
+permissions: {}
+
+jobs:
+  draft:
+    if: github.repository == 'Helms-AI/harness-spi' && github.ref == 'refs/heads/main' && github.workflow_ref == 'Helms-AI/harness-spi/.github/workflows/probe-spi.yml@refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        consumer: [harness-spi-architect, harness-spi-registry]
+    steps:
+      - name: Request access to one consumer
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          client-id: Iv23likTK8TV55XKzwy1
+          private-key: ${{ secrets.site-app-key }}
+          owner: Helms-AI
+          repositories: ${{ matrix.consumer }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Create, edit and clean up an App draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          TARGET: Helms-AI/${{ matrix.consumer }}
+          PROBE_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          repo="repos/$TARGET"
+          branch="chore/spi-probe-$PROBE_ID"
+          body="Verified PR write access for SPI probe $PROBE_ID."
+          gh api installation/repositories | jq -e --arg target "$TARGET" '
+            .total_count == 1 and .repositories[0].full_name == $target'
+          main=$(gh api "$repo/commits/main")
+          base=$(jq -er .sha <<< "$main")
+          tree=$(jq -er .commit.tree.sha <<< "$main")
+          refs() {
+            gh api "$repo/git/matching-refs/heads/$branch"
+          }
+          refs | jq -e 'length == 0'
+          new_tree=$(jq -n --arg base "$tree" --arg id "$PROBE_ID" '
+            {base_tree:$base, tree:[{path:(".github/spi-probe-"+$id+".txt"),
+              mode:"100644", type:"blob", content:$id}]}' |
+            gh api -X POST "$repo/git/trees" --input - | jq -er .sha)
+          head=$(gh api -X POST "$repo/git/commits" -f "tree=$new_tree" -f "parents[]=$base" \
+            -f "message=ci: temporary SPI permission probe $PROBE_ID" | jq -er .sha)
+
+          owned() {
+            jq -er --arg sha "$head" --arg branch "$branch" --arg target "$TARGET" '
+              select(.user.id == 368353601 and .user.login == "helms-ai-site-sync[bot]"
+                and .head.sha == $sha and .head.ref == $branch and .head.repo.full_name == $target
+                and .base.ref == "main" and .draft == true) | .number'
+          }
+          pr=""
+          cleanup() {
+            # Recover a draft even if the create response was lost.
+            if [[ -z "$pr" ]]; then
+              drafts=$(gh api "$repo/pulls?head=Helms-AI:$branch&base=main&state=open")
+              if jq -e 'length > 0' <<< "$drafts" >/dev/null; then
+                pr=$(jq -e 'select(length == 1) | .[0]' <<< "$drafts" | owned)
+              fi
+            fi
+            if [[ -n "$pr" ]]; then
+              gh api "$repo/pulls/$pr" | owned >/dev/null
+              gh api -X PATCH "$repo/pulls/$pr" -f state=closed >/dev/null
+              gh api "$repo/pulls/$pr" | jq -e '.state == "closed" and .merged == false'
+              echo "Closed https://github.com/$TARGET/pull/$pr without merging" | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+            current=$(refs)
+            if jq -e 'length > 0' <<< "$current" >/dev/null; then
+              jq -e --arg sha "$head" 'length == 1 and .[0].object.sha == $sha' <<< "$current"
+              gh api -X DELETE "$repo/git/refs/heads/$branch"
+            fi
+            refs | jq -e 'length == 0'
+            gh api "$repo/commits/main" | jq -e --arg base "$base" '.sha == $base'
+            echo "Verified $branch absent and $TARGET main unchanged at $base" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+          trap cleanup EXIT
+          gh api -X POST "$repo/git/refs" -f "ref=refs/heads/$branch" -f "sha=$head" >/dev/null
+          draft=$(gh api -X POST "$repo/pulls" -f "head=$branch" -f base=main -F draft=true \
+            -f "title=ci: temporary SPI permission probe $PROBE_ID" -f "body=Automatic cleanup in progress. Do not merge.")
+          pr=$(owned <<< "$draft")
+          gh api -X PATCH "$repo/pulls/$pr" -f "body=$body" >/dev/null
+          gh api "$repo/pulls/$pr" | jq -e --arg body "$body" '
+            .state == "open" and .draft == true and .body == $body'
+          echo "Verified App draft creation and edit for $TARGET #$pr" | tee -a "$GITHUB_STEP_SUMMARY"

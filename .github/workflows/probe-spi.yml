@@ -1,6 +1,11 @@
 name: Probe SPI delivery
 on:
   workflow_dispatch:
+    inputs:
+      test_pr_write:
+        description: Create, edit and automatically close temporary App drafts in both consumers
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -59,3 +64,10 @@ jobs:
           done
           echo "Missing completed receipt for $TARGET ($PROBE_ID)" >&2
           exit 1
+
+  pr-write:
+    needs: delivery
+    if: inputs.test_pr_write && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/probe-pr-write.yml
+    secrets:
+      site-app-key: ${{ secrets.HELMS_SITE_APP_PRIVATE_KEY }}
