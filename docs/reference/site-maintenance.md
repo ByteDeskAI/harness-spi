@@ -6,8 +6,8 @@ status: stable
 tags: [website, deployment, template, okf, testing]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-17T21:03:00Z"
-stale_after: "2027-06-17T21:03:00Z"
+  at: "2026-12-17T21:45:00Z"
+stale_after: "2027-06-17T21:45:00Z"
 ---
 
 ## Build locally
@@ -136,3 +136,9 @@ In Claude Code, add the repository with `claude plugin marketplace add Helms-AI/
 The shared vendoring workflow uses `vendor.json` to copy files on plugin version changes. Website code and reference generators belong in `site/`, outside that list. A successful website deployment does not validate the published plugin.
 
 Run `node --test test/packaging.test.mts` in the source checkout. This test copies only the selected files into a temporary directory, checks the manifest versions and simulates a marketplace rewrite of the npm package version. MCP `initialize` must report the release version from the shipped `plugin.json`. The test also lists MCP tools over standard I/O, runs the packaged CLI with `--help` and uses the public messaging client to send a question to an in-memory test provider. Check [startup troubleshooting](../workflows/troubleshooting.md) if the source checkout works but the staged copy fails.
+
+## Test SPI delivery
+
+Run [Probe SPI delivery](https://github.com/Helms-AI/harness-spi/actions/workflows/probe-spi.yml) on `main` in Harness SPI. It requests a separate App token with Contents write access for each consumer and sends one `harness-spi-probe` event to each. The run ID and attempt identify the pair of receipts.
+
+Each job checks its token scope, then checks the public Actions history for a successful matching run on main. If a receipt is missing, inspect the consumer run before retrying. A rerun uses a new attempt number. This event cannot start a dependency update or publish a release. Use the separate replay workflow to exercise dependency changes in disposable checkouts.
