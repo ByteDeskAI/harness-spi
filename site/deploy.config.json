@@ -39,7 +39,7 @@
     "dirs": [
       "site"
     ],
-    "commitMode": "direct"
+    "commitMode": "pr"
   },
   "requiredSecrets": [
     "CLOUDFLARE_API_TOKEN",

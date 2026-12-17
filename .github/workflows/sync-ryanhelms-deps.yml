@@ -1,5 +1,3 @@
-# Self-contained local workflow that automatically updates @helms-ai/* org packages
-# on package notifications, on the daily schedule, or by manual dispatch.
 name: sync-ryanhelms-deps
 
 on:
@@ -10,9 +8,12 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
   packages: read
+  checks: read
+  statuses: read
+  pull-requests: read
+  actions: read
 
 concurrency:
   group: sync-ryanhelms-deps
@@ -20,113 +21,78 @@ concurrency:
 
 jobs:
   sync:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
-      HAS_APP_KEY: ${{ (github.repository_owner == 'Helms-AI' && secrets.HELMS_SITE_APP_PRIVATE_KEY != '') || (github.repository_owner == 'ryanhelms' && secrets.APP_PRIVATE_KEY != '') }}
       SYNC_DIRS: "site"
-      COMMIT_MODE: "direct"
+      COMMIT_MODE: "pr"
     steps:
       - uses: actions/checkout@v7
         with:
           ref: main
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
 
-      - name: Check for newer @helms-ai/* packages
+      - name: Check for newer @helms-ai packages
         id: check
         env:
           NODE_AUTH_TOKEN: ${{ github.token }}
         run: |
-          node "site/scripts/sync-ryanhelms-deps.mjs" --dirs "$SYNC_DIRS" --scope "@helms-ai" --github-output "$GITHUB_OUTPUT" || {
-            echo "::error::Failed querying @helms-ai/* GitHub Packages. Grant this repository read access in each package’s Actions settings."
-            exit 1
-          }
+          test "$COMMIT_MODE" = pr
+          node "site/scripts/sync-ryanhelms-deps.mjs" --dirs "$SYNC_DIRS" --scope "@helms-ai" --github-output "$GITHUB_OUTPUT"
 
-      - name: Refresh lockfiles and verify builds
+      # Run the new package code only in the PR's read-only CI jobs.
+      - name: Refresh and verify the site lockfile
         id: verify
         if: steps.check.outputs.updated == 'true'
-        continue-on-error: true
+        working-directory: site
         env:
-          NODE_AUTH_TOKEN: ${{ github.token }}
           TOUCHED_DIRS: ${{ steps.check.outputs.dirs }}
+          NODE_AUTH_TOKEN: ${{ github.token }}
         run: |
-          IFS=',' read -ra DIRS <<< "$TOUCHED_DIRS"
-          for dir in "${DIRS[@]}"; do
-            test -f "$dir/package.json"
-            echo "::group::install & verify $dir"
-            (
-              cd "$dir"
-              npm install --no-audit --no-fund
-              unset NODE_AUTH_TOKEN
-              npm run typecheck --if-present
-              npm test --if-present
-              npm run build --if-present
-            )
-            echo "::endgroup::"
-          done
+          test "$TOUCHED_DIRS" = "site"
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
 
-      - name: Mint GitHub App token
+      - name: Mint a repository-scoped token for PR and deployment events
         id: app
-        if: steps.check.outputs.updated == 'true' && env.HAS_APP_KEY == 'true' && github.event.repository.name != ''
-        continue-on-error: true
+        if: steps.verify.outcome == 'success'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
         with:
-          client-id: ${{ github.repository_owner == 'Helms-AI' && 'Iv23likTK8TV55XKzwy1' || 'Iv23li2Mun2CoUeFOX45' }}
-          private-key: ${{ (github.repository_owner == 'Helms-AI' && secrets.HELMS_SITE_APP_PRIVATE_KEY) || (github.repository_owner == 'ryanhelms' && secrets.APP_PRIVATE_KEY) || '' }}
+          client-id: Iv23likTK8TV55XKzwy1
+          private-key: ${{ secrets.HELMS_SITE_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}
           permission-contents: write
           permission-pull-requests: write
 
-      - name: Commit updated manifests and lockfiles
-        if: steps.check.outputs.updated == 'true'
+      - name: Reconcile the update PR and wait for checks and reviews
+        if: steps.verify.outcome == 'success'
         env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          CHECKS_TOKEN: ${{ github.token }}
           SUMMARY: ${{ steps.check.outputs.summary }}
-          TOUCHED_DIRS: ${{ steps.check.outputs.dirs }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          IFS=',' read -ra DIRS <<< "$TOUCHED_DIRS"
-          FILES=()
-          for dir in "${DIRS[@]}"; do
-            FILES+=("$dir/package.json")
-            if [ -f "$dir/package-lock.json" ]; then FILES+=("$dir/package-lock.json"); fi
-          done
-          git add -- "${FILES[@]}"
-          git commit --only -m "chore(deps): sync @helms-ai packages" -m "$SUMMARY" -- "${FILES[@]}"
-
-      # Pushes with GITHUB_TOKEN skip downstream push workflows, including deploy-site.
-      - name: Push verified App updates or open a pull request
-        if: steps.check.outputs.updated == 'true'
-        env:
-          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
-          DIRECT: ${{ env.COMMIT_MODE == 'direct' && steps.verify.outcome == 'success' && steps.app.outcome == 'success' && steps.app.outputs.token != '' }}
-          SUMMARY: ${{ steps.check.outputs.summary }}
-          VERIFY_OUTCOME: ${{ steps.verify.outcome }}
         run: |
           gh auth setup-git
-          if [ "$DIRECT" = "true" ]; then
-            git push origin HEAD:main
-            exit 0
-          fi
-          if [ "$COMMIT_MODE" = "direct" ]; then
-            echo "::warning::Direct updates require successful verification and a GitHub App token. Opening a pull request for review."
-          fi
-          BRANCH="chore/sync-ryanhelms-deps"
-          PREVIOUS=$(git ls-remote --heads origin "refs/heads/$BRANCH" | cut -f1)
-          git push --force-with-lease="refs/heads/$BRANCH:$PREVIOUS" origin "HEAD:refs/heads/$BRANCH"
-          BODY=$(printf "Automatically updates @helms-ai/* packages to their latest GitHub Packages versions: %s\n\nVerification outcome: \`%s\`." "$SUMMARY" "$VERIFY_OUTCOME")
-          OPEN_PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
-          if [ -n "$OPEN_PR" ]; then
-            gh pr edit "$OPEN_PR" --body "$BODY"
-            echo "Existing open PR updated on $BRANCH."
-          else
-            gh pr create \
-              --base main \
-              --head "$BRANCH" \
-              --title "chore(deps): sync @helms-ai packages" \
-              --body "$BODY"
-          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process';
+          import { setTimeout } from 'node:timers/promises';
+          import { reconcile } from './site/scripts/dependency-update.mts';
+          const repository = process.env.GITHUB_REPOSITORY;
+          const run = (cmd, args, env = process.env) => execFileSync(cmd, args, { encoding: 'utf8', env }).trim();
+          await reconcile({
+            repository,
+            summary: process.env.SUMMARY,
+            git: (...args) => run('git', args),
+            gh: (...args) => run('gh', [...args, '--repo', repository], args[1] === 'view'
+              ? { ...process.env, GH_TOKEN: process.env.CHECKS_TOKEN } : process.env),
+            pause: () => setTimeout(15000),
+          });
+          NODE

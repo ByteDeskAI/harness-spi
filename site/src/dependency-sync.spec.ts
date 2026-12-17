@@ -80,6 +80,16 @@ describe('Shared package sync', () => {
     expect(fs.readFileSync(path.join(site, 'package.json'), 'utf8')).toBe(manifest);
   });
 
+  it('emits no update on a replay of the same package event', () => {
+    expect(run(root, '--dirs', 'site').status).toBe(0);
+    const first = fs.readFileSync(path.join(site, 'package.json'), 'utf8');
+    expect(first).toContain('^1.2.3');
+    const replay = run(root, '--dirs', 'site');
+    expect(replay.status).toBe(0);
+    expect(JSON.parse(replay.stdout)).toMatchObject({ updated: false, touchedDirs: [], changes: [] });
+    expect(fs.readFileSync(path.join(site, 'package.json'), 'utf8')).toBe(first);
+  });
+
   it.each(['@helms-ai/docs', '@helms-ai/ui'])('fails before writing any manifest if %s cannot resolve', (name) => {
     const second = JSON.stringify({ devDependencies: { [name]: '~1.0.0' } });
     fs.writeFileSync(path.join(root, 'package.json'), second);
@@ -100,4 +110,35 @@ describe('Shared package sync', () => {
     expect(result.stderr).toContain('Missing missing/package.json');
     expect(fs.existsSync(output)).toBe(false);
   });
+});
+
+it('refreshes the site lock without lifecycle scripts and only publishes through a tested PR', () => {
+  const yaml = fs.readFileSync(workflow, 'utf8');
+  expect(deploy.orgDeps.commitMode).toBe('pr');
+  expect(yaml).toContain('ryanhelms-package-published');
+  expect(yaml).toContain('0 7 * * *');
+  expect(yaml).toContain('workflow_dispatch:');
+  expect(yaml).toContain('TOUCHED_DIRS: ${{ steps.check.outputs.dirs }}');
+  expect(yaml).toContain('test "$TOUCHED_DIRS" = "site"');
+  expect(yaml).toContain('npm install --package-lock-only --ignore-scripts');
+  expect(yaml).toContain('npm ci --ignore-scripts');
+  expect(yaml).toContain('steps.verify.outcome == \'success\'');
+  expect(yaml).toContain('site/scripts/dependency-update.mts');
+  expect(yaml).not.toMatch(/HEAD:main|continue-on-error|--admin|secrets: inherit/);
+});
+
+it('notifies consumers only after the main vendor job through a pinned workflow', () => {
+  const yaml = fs.readFileSync(path.join(path.dirname(workflow),'vendor.yml'), 'utf8');
+  expect(yaml).toContain('needs: vendor');
+  expect(yaml).toContain("github.event_name == 'push' && github.ref == 'refs/heads/main'");
+  expect(yaml).toMatch(/uses: Helms-AI\/marketplace\/\.github\/workflows\/notify-spi\.yml@[0-9a-f]{40}\s/);
+  expect(yaml).toContain('site-app-key: ${{ secrets.HELMS_SITE_APP_PRIVATE_KEY }}');
+  expect(yaml).not.toContain('secrets: inherit');
+});
+
+it('keeps fresh workflow generation aligned with the checked-in PR policy', async () => {
+  const { renderLocalSyncDepsWorkflow } = await import('../scripts/configure-deploy.mjs');
+  const options = {sitePath: deploy.sitePath, dirs: deploy.orgDeps.dirs};
+  expect(renderLocalSyncDepsWorkflow(options)).toEqual(fs.readFileSync(workflow, 'utf8'));
+  expect(() => renderLocalSyncDepsWorkflow({...options, commitMode: 'direct'})).toThrow(/PR/);
 });
