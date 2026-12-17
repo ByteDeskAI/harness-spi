@@ -6,8 +6,8 @@ status: stable
 tags: [reference, typescript, sdk, developer, middleware, provider, generics]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-15T21:50:00Z"
-stale_after: "2027-06-15T21:50:00Z"
+  at: "2026-12-17T16:35:00Z"
+stale_after: "2027-06-17T16:35:00Z"
 ---
 
 The examples use Node.js 22.18 or later and `.mts` files in the source checkout root. The runtime and client use the standard library. See [the quickstart](../getting-started/quickstart.md) for local registrations and the [consumer walkthrough](../workflows/consumer.md) for a first typed call.
@@ -264,7 +264,9 @@ console.log(reply.result?.length)
 
 ## Provider lifecycle
 
-Start with [the defineProvider recipe](../workflows/provider.md). Use `ExecProviderBase<TContract>` for a custom handler table, `StaticProviderBase<TContract>` for fixed data, or `HybridProviderBase<TContract>` for state and exec routes. `handleEnvelope` processes one request. `serveStdio` handles a sequence, while `serveUnixSocket` returns a server handle. `runMain` dispatches descriptor, registration, socket and stdio modes. Use `isDirectEntrypoint(import.meta.url)` when guarding standalone provider or registration scripts so invocations through symlinked paths still execute reliably.
+Start with [the defineProvider recipe](../workflows/provider.md). Use `ExecProviderBase<TContract>` for a custom handler table, `StaticProviderBase<TContract>` for fixed data, or `HybridProviderBase<TContract>` for state and exec routes. `handleEnvelope` processes one request. `serveStdio` handles a sequence, while `serveUnixSocket` returns a server handle. `runMain` dispatches descriptor, registration, socket and stdio modes.
+
+Starting in Harness SPI 0.16.1, import `isDirectEntrypoint` from `lib/client.mts` or `lib/provider-base.mts`. Guard a provider or registration script with `if (isDirectEntrypoint(import.meta.url))` so it runs when launched through a symlink and stays idle when imported.
 
 Hybrid implementations declare `projectedOps`, `mutatingOps`, `opRouting`, `stateConfig` and `execConfig`. After a successful mutating envelope, `refreshStateSnapshot()` runs projected operations with empty parameters and atomically writes the configured registry file. Only project operations that support this and can safely persist the result.
 

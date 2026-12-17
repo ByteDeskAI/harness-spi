@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import fs from 'node:fs';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
+import pkg from '../package.json' with { type: 'json' };
 import { buildStudio } from '../studio/build-studio.mts';
 import { AntigravityMcpRefreshStrategy, StudioDevWatcher, parseWatchCliArgs,
   resolveAntigravityRefreshTarget, type StudioWatchEvent } from '../studio/watch-studio.mts';
@@ -64,6 +65,12 @@ test('Studio build writes a self-contained bundle and handles unavailable refres
   assert.equal(build.bytes, Buffer.byteLength(html));
   assert.match(html, /<script type="module">/);
   assert.ok(build.refreshed?.skipped);
+
+  const read = fs.readFileSync;
+  t.mock.method(fs, 'readFileSync', (...args: Parameters<typeof read>) =>
+    args[0] === resolve('package.json') ? '{}' : read(...args));
+  await buildStudio({ refresh: false });
+  assert.ok(html.includes(pkg.version), 'Studio retains the release version without package metadata');
 
   const target = { ANTIGRAVITY_CSRF_TOKEN: 'fixture', ANTIGRAVITY_LS_ADDRESS: ' ' };
   assert.equal(resolveAntigravityRefreshTarget('test', target)?.address, 'localhost:5387');
