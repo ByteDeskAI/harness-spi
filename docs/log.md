@@ -2,6 +2,8 @@
 
 ## 2026-12-17
 
+- Added an optional [draft PR permission check](reference/site-maintenance.md#test-spi-delivery) with automatic cleanup for Architect and Registry.
+
 - Documented the [live SPI delivery test](reference/site-maintenance.md#test-spi-delivery) for checking GitHub App access without releasing a plugin.
 
 - Added an on-demand [SPI update replay](reference/site-maintenance.md#replay-spi-updates) for Architect and Registry using disposable repositories and simulated GitHub writes.
