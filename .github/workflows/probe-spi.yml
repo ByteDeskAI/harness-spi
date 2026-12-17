@@ -1,0 +1,61 @@
+name: Probe SPI delivery
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  delivery:
+    if: github.repository == 'Helms-AI/harness-spi' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        consumer: [harness-spi-architect, harness-spi-registry]
+    steps:
+      - name: Request dispatch access to one consumer
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          client-id: Iv23likTK8TV55XKzwy1
+          private-key: ${{ secrets.HELMS_SITE_APP_PRIVATE_KEY }}
+          owner: Helms-AI
+          repositories: ${{ matrix.consumer }}
+          permission-contents: write
+
+      - name: Verify scope, deliver once and confirm receipt
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          TARGET: Helms-AI/${{ matrix.consumer }}
+          PROBE_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        shell: bash
+        run: |
+          gh api installation/repositories | jq -e --arg target "$TARGET" '
+            .total_count == 1 and .repositories[0].full_name == $target'
+          gh api -X POST "repos/$TARGET/dispatches" -f event_type=harness-spi-probe \
+            -f "client_payload[source]=Helms-AI/harness-spi" \
+            -f "client_payload[target]=$TARGET" -f "client_payload[probe_id]=$PROBE_ID"
+          unset GH_TOKEN
+          echo "Sent $PROBE_ID with contents:write limited to $TARGET"
+          # Public run metadata requires no additional App permissions.
+          url="https://api.github.com/repos/$TARGET/actions/workflows/spi-probe.yml/runs"
+          for attempt in {1..24}; do
+            runs=$(curl -fsS --max-time 10 "$url?event=repository_dispatch&per_page=50")
+            matches=$(jq -c --arg title "SPI probe $PROBE_ID" '
+              [.workflow_runs[] | select(.actor.id == 368353601 and .display_title == $title
+                and .event == "repository_dispatch" and .head_branch == "main")]' <<< "$runs")
+            case $(jq length <<< "$matches") in
+              0) echo "Awaiting $TARGET receipt ($attempt)" ;;
+              1)
+                if jq -e '.[0].status == "completed"' <<< "$matches" >/dev/null; then
+                  jq -r '.[0] | "\(.html_url) \(.conclusion)"' <<< "$matches" | tee -a "$GITHUB_STEP_SUMMARY"
+                  jq -e '.[0].conclusion == "success"' <<< "$matches"
+                  exit 0
+                fi ;;
+              *) echo "Duplicate receipts for $PROBE_ID" >&2; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "Missing completed receipt for $TARGET ($PROBE_ID)" >&2
+          exit 1
