@@ -63,7 +63,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       all: true,
-      include: ['src/**/*.{ts,tsx}', 'worker/**/*.ts'],
+      include: ['src/**/*.{ts,tsx}', 'worker/**/*.ts', 'scripts/dependency-*.mts'],
       exclude: ['src/**/*.spec.{ts,tsx}', 'src/test-setup.ts'],
       reporter: ['text', 'json-summary', 'json'],
       thresholds: { lines: 96, statements: 96, functions: 96, branches: 96 },

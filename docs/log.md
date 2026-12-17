@@ -2,6 +2,7 @@
 
 ## 2026-12-17
 
+- Documented [site dependency PRs and release notifications](reference/site-maintenance.md#deployment-boundary), including the checks required for a squash merge and how repeated package events are handled.
 - Version 0.16.1 documents the [provider entry point](reference/typescript-sdk.md#provider-lifecycle) for symlinked checkouts and ships the voice input checks and Swift MCP server generator.
 
 ## 2026-12-15
