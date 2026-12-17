@@ -6,8 +6,8 @@ status: stable
 tags: [website, deployment, template, okf, testing]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-14T08:15:00Z"
-stale_after: "2027-06-14T08:15:00Z"
+  at: "2026-12-17T16:44:00Z"
+stale_after: "2027-06-17T16:44:00Z"
 ---
 
 ## Build locally
@@ -109,7 +109,11 @@ Helms AI Site Sync uses the `HELMS_SITE_APP_PRIVATE_KEY` Actions secret to reque
 
 Dependabot checks the root package on npmjs.org and uses GitHub Packages for `/site` only. Grant this repository Read access in each package’s **Manage Actions access** settings. The site workflows and Dependabot use those grants without an additional package token.
 
-The package sync job listens for `ryanhelms-package-published`, runs daily at 07:00 UTC and accepts manual dispatch. It refreshes lockfiles and runs type checks, tests and builds for updated directories. Direct pushes require successful verification and a GitHub App token so the push can trigger deployment. If verification or token creation fails, the workflow attempts a review pull request instead. Inspect the job log before merging. Only manifests and lockfiles in the affected directories are staged. Vendoring the runtime is a separate version-driven workflow.
+The package sync job listens for `ryanhelms-package-published`, runs daily at 07:00 UTC and accepts manual runs on `main`. It queries GitHub Packages for the current versions and exits if the site is up to date. When a dependency changes, the job refreshes the site lockfile and verifies a clean install with lifecycle scripts disabled. Only `site/package.json` and `site/package-lock.json` may change. These files stay outside the vendored plugin, so a site dependency update keeps the plugin version.
+
+The job opens or updates one PR on `chore/sync-ryanhelms-deps`. An identical update keeps the existing commit and its reviews. CI runs the tests and builds in separate jobs. The updater checks the PR's base and head, waits for the test, site build and Forge checks, and requests a normal squash merge when reviews and checks permit it. If a check fails or a reviewer requests changes, inspect the open PR. The next sync run can resume it.
+
+After vendoring succeeds on a push to `main`, the pinned marketplace workflow verifies the version and source revision against a tagged marketplace release. It sends `harness-spi-published` to Architect and Registry with the full source commit and version. A site-only push that retains a previously published version sends no notification. Consumers also reconcile on their own schedules.
 
 The static pages show the core catalog for the site build. The [HTTP service](http-api.md) can separately serve machine clients requesting published records. The browser guide, its search results and its full text are independent of those records.
 
