@@ -36,7 +36,7 @@
     {
       "kind": "deploy",
       "name": "deploy-site.yml",
-      "summary": "GitHub Actions verifies the website and Worker before publishing from main. CI requires more than 95% coverage for each of lines, statements, functions and branches in the core suite and at least 96% for the site. Catalog seeding runs separately when configured. Site dependency updates go through a PR with tests, a site build and a read-only Plugin Forge check. Forge also checks repository drift weekly."
+      "summary": "GitHub Actions verifies the website and Worker before publishing from main. CI requires more than 95% coverage for each of lines, statements, functions and branches in the core suite and at least 96% for the site. Catalog seeding runs separately when configured. Site dependency updates go through a PR with tests, a site build and a read-only Plugin Forge check. Forge also checks repository drift weekly. The manual Replay SPI updates workflow tests Architect and Registry upgrades without publishing."
     },
     {
       "kind": "skill",

@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Only local files. Registry deliberately clears the environment before invoking gh.
+set -euo pipefail
+GITHUB_REPOSITORY=${GITHUB_REPOSITORY:-Helms-AI/harness-spi-registry}
+GITHUB_SHA=${GITHUB_SHA:-unset}
+dir=${REPLAY:-$(dirname "$0")}
+case "$*" in
+  "api -X POST repos/$GITHUB_REPOSITORY/dispatches -f event_type=harness-spi-published -f client_payload[version]=0.16.1 -f client_payload[revision]=$GITHUB_SHA")
+    set -C
+    echo "$*" > "$dir/event" ;;
+  "api "*"repos/Helms-AI/marketplace/contents/plugins/harness-spi/.vendored-from?ref=main"*) cat "$dir/marker" ;;
+  "api "*"repos/Helms-AI/harness-spi/commits/d94f373 "*) cat "$dir/revision" ;;
+  "api repos/Helms-AI/harness-spi/compare/$GITHUB_SHA...main "*) echo ahead ;;
+  "api --hostname github.com repos/Helms-AI/harness-spi-registry/git/ref/heads/main "*) cat "$dir/base" ;;
+  "auth setup-git"|"pr list "*) : ;;
+  "pr create "*)
+    set -C
+    echo "$*" > "$dir/pr"
+    echo "https://github.com/$GITHUB_REPOSITORY/pull/1" ;;
+  "pr view 1 "*)
+    branch=chore/registry-dependencies
+    if [[ $GITHUB_REPOSITORY == Helms-AI/harness-spi-architect ]]; then
+      branch=chore/sync-ryanhelms-deps
+    fi
+    head=$(git -C "$dir/origin" rev-parse "refs/heads/$branch")
+    test "$head" = "$(cat "$dir/passed")"
+    state=OPEN
+    if [[ -f "$dir/merged" ]]; then state=MERGED; fi
+    jq -n --arg state "$state" --arg repo "$GITHUB_REPOSITORY" --arg branch "$branch" --arg head "$head" --arg base "$(cat "$dir/base")" \
+      '{number:1,state:$state,isDraft:false,isCrossRepository:false,headRefOid:$head,baseRefOid:$base,
+        headRepository:{nameWithOwner:$repo},headRefName:$branch,
+        baseRefName:"main",mergeable:"MERGEABLE",mergeStateStatus:"CLEAN",reviewDecision:"",
+        reviewRequests:[],latestReviews:[],statusCheckRollup:(
+          [["ci","plugin"],["deploy-site","build"],["Plugin Forge check","check"]] |
+          map({__typename:"CheckRun",workflowName:.[0],name:.[1],status:"COMPLETED",conclusion:"SUCCESS"}))}' ;;
+  "pr merge 1 "*"--squash --match-head-commit "*)
+    head=$(cat "$dir/passed")
+    [[ "$head" =~ ^[0-9a-f]{40}$ && "${!#}" == "$head" ]]
+    set -C
+    echo "$head" > "$dir/merged" ;;
+  *) echo "Unexpected replay API call: $1" >&2; exit 1 ;;
+esac
