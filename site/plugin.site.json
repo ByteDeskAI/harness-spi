@@ -36,7 +36,7 @@
     {
       "kind": "deploy",
       "name": "probe-spi.yml",
-      "summary": "Test GitHub App delivery to Architect and Registry without publishing."
+      "summary": "Test GitHub App delivery and optional draft PR access in Architect and Registry without publishing."
     },
     {
       "kind": "deploy",
