@@ -6,8 +6,8 @@ status: stable
 tags: [website, deployment, template, okf, testing]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-17T21:45:00Z"
-stale_after: "2027-06-17T21:45:00Z"
+  at: "2026-12-17T21:58:00Z"
+stale_after: "2027-06-17T21:58:00Z"
 ---
 
 ## Build locally
@@ -142,3 +142,7 @@ Run `node --test test/packaging.test.mts` in the source checkout. This test copi
 Run [Probe SPI delivery](https://github.com/Helms-AI/harness-spi/actions/workflows/probe-spi.yml) on `main` in Harness SPI. It requests a separate App token with Contents write access for each consumer and sends one `harness-spi-probe` event to each. The run ID and attempt identify the pair of receipts.
 
 Each job checks its token scope, then checks the public Actions history for a successful matching run on main. If a receipt is missing, inspect the consumer run before retrying. A rerun uses a new attempt number. This event cannot start a dependency update or publish a release. Use the separate replay workflow to exercise dependency changes in disposable checkouts.
+
+Leave `test_pr_write` off for delivery alone. Enable it to test pull request access after both receipts succeed. A separate token per consumer adds Pull requests write access. The App creates a temporary branch with a marker file, opens a draft against main and edits its description. Pull request checks may run.
+
+On exit the probe closes the draft without merging, deletes the branch and checks that main stayed at its original revision. Closed drafts remain visible. If cleanup fails or the runner stops abruptly, inspect the run summary and `chore/spi-probe-<run ID>-<attempt>` before removing leftovers. The probe refuses to delete a branch whose tip has changed.
