@@ -1,5 +1,9 @@
 # Documentation Log
 
+## 2026-12-17
+
+- Version 0.16.1 documents the [provider entry point](reference/typescript-sdk.md#provider-lifecycle) for symlinked checkouts and ships the voice input checks and Swift MCP server generator.
+
 ## 2026-12-15
 
 - Exported symlink-safe `isDirectEntrypoint(moduleUrl, argv1?)` from `lib/provider-base.mts` and `lib/client.mts` (documented in [TypeScript SDK](reference/typescript-sdk.md#provider-lifecycle)), updated all 12 reference providers, registration scripts, and build scripts under `examples/`, `scripts/`, and `catalog/` to use it so symlinked checkouts execute cleanly, and enforced `INVALID_PARAMS` validation for missing `text` in the four `voice-profile@0.1` reference providers.
