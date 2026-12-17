@@ -1,0 +1,43 @@
+name: Replay SPI updates
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Run the isolated 0.16.0 to 0.16.1 replay. Unchecking skips all jobs.
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  replay:
+    if: inputs.dry_run && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        consumer: [architect, registry]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Verify fixtures and prepare local repositories
+        run: bash .github/replay/prepare.sh "${{ matrix.consumer }}"
+      - name: Install locked inputs without lifecycle scripts
+        working-directory: ${{ runner.temp }}/spi-replay/consumer
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm --prefix site ci --ignore-scripts --no-audit --no-fund
+      - name: Replay notification, update, checks, local merge and packaging
+        run: bash .github/replay/run.sh

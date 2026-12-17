@@ -6,8 +6,8 @@ status: stable
 tags: [website, deployment, template, okf, testing]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-17T16:44:00Z"
-stale_after: "2027-06-17T16:44:00Z"
+  at: "2026-12-17T21:03:00Z"
+stale_after: "2027-06-17T21:03:00Z"
 ---
 
 ## Build locally
@@ -116,6 +116,16 @@ The job opens or updates one PR on `chore/sync-ryanhelms-deps`. An identical upd
 After vendoring succeeds on a push to `main`, the pinned marketplace workflow verifies the version and source revision against a tagged marketplace release. It sends `harness-spi-published` to Architect and Registry with the full source commit and version. A site-only push that retains a previously published version sends no notification. Consumers also reconcile on their own schedules.
 
 The static pages show the core catalog for the site build. The [HTTP service](http-api.md) can separately serve machine clients requesting published records. The browser guide, its search results and its full text are independent of those records.
+
+## Replay SPI updates
+
+In GitHub Actions, open [Replay SPI updates](https://github.com/Helms-AI/harness-spi/actions/workflows/replay-spi.yml), choose **Run workflow** on `main`, leave `dry_run` checked and run it. Unchecking the box skips both jobs. There is no publish mode.
+
+The Architect and Registry jobs use snapshots of the consumers at 0.7.1 and 0.2.3. In disposable repositories, each job restores the embedded runtime to 0.16.0 and replays the 0.16.1 publication from marketplace tag `v2.9.3`. It compares the new lockfile with the original 0.16.1 pin, prepares a patch, runs the consumer tests and site build, stages the vendor files and repeats the update. The second pass must leave the release unchanged.
+
+Look for two successful summaries showing local candidates Architect 0.7.2 and Registry 0.2.4. GitHub dispatch, PR state, reviews and check results are simulated. Git pushes and squash merges stay local. The run cannot confirm live App permissions, delivery or marketplace publishing. The replay uses locked npm inputs and exercises the embedded runtime change independently of npm releases.
+
+When updating the scenario, review the consumer, notification, Forge and marketplace revisions in `.github/replay/prepare.sh` together with the old runtime, expected patch versions and named workflow steps in `.github/replay/run.sh`. The local API in `.github/replay/gh` rejects unrecognized calls.
 
 ## Check the marketplace boundary
 
