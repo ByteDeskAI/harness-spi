@@ -1,12 +1,12 @@
 {
   "name": "harness-spi",
   "version": "0.16.1",
-  "description": "Thin Harness SPI SDK + TCK plugin and SEP-1865 MCP Apps Studio referencing the AI-optimized HTTP framework catalog (MCP -> CLI -> HTTP).",
+  "description": "ByteDeskAI · Harness SPI — Define an interface that different service providers can implement and test.",
   "author": {
     "name": "Ryan Helms"
   },
-  "repository": "https://github.com/Helms-AI/harness-spi",
-  "homepage": "https://harness-spi.helms.ai",
+  "repository": "https://github.com/ByteDeskAI/harness-spi",
+  "homepage": "https://bytedesk.ai/open-source/harness-spi",
   "keywords": [
     "spi",
     "codegen",
